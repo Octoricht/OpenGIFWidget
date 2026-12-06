@@ -37,13 +37,19 @@ data class Health(
     val heavyWidgetIds: Set<Int>,
     val limitBytes: Long,
     val widgetMemory: Map<Int, Long>
-)
+) {
+    /**
+     * Amber because of the widgets themselves (RAM or animation), not the phone's storage: still
+     * fine, so the app reassures instead of warning. Only red asks the user to do something.
+     */
+    val isCalm: Boolean get() = level == HealthLevel.HEAVY && reason != HealthReason.STORAGE
+}
 
 /**
  * Estimates what the widgets cost, compared with limits that scale with the phone:
  * - Memory: the launcher keeps every shown frame in memory, about 4 bytes per pixel.
- *   Heavy above 2% of the phone's RAM, too much above 4% (about 230 / 460 MB on a 12 GB phone,
- *   60 / 120 MB on a 3 GB phone). Calibrated on a real 9-widget setup that runs smoothly (~175 MB).
+ *   Heavy above 60% of the hard limit, too much above 80% (the panel's bar: about 565 / 750 MB on a
+ *   12 GB phone, 85 / 115 MB on a 3 GB phone). 12 widgets at ~255 MB ran fine on the test phone.
  * - Animation: frame flips per second of all widgets. Widgets on other home screen pages are
  *   paused, and we can't know which page each one is on, so this only ever suggests (amber),
  *   above 8 widgets' worth at the phone's highest FPS cap.
@@ -55,12 +61,16 @@ object UsageHealth {
     private const val LOW_STORAGE_BYTES = 1_000_000_000L      // 1 GB
     const val VERY_LOW_STORAGE_BYTES = 300_000_000L           // 300 MB: below this, no new frames are saved
 
+    // RAM colors, as a share of the hard limit (= how full the panel's bar is). User's choice.
+    private const val HEAVY_SHARE = 0.6      // amber from 60% full
+    private const val TOO_MUCH_SHARE = 0.8   // red from 80% full
+
     /**
      * The hard limit: past this much estimated launcher memory, the editor won't save a heavier widget.
      * 8% of RAM, but 5% on low-RAM phones: the system itself takes a fixed chunk (often 1-1.5 GB),
      * so a small phone has much less truly free memory than the percentage suggests.
-     * (12 GB phone: ~1 GB. 4 GB tablet: ~320 MB. 2 GB phone: ~100 MB.) Twice the red warning
-     * (4%) on normal phones, so nobody hits it by surprise.
+     * (12 GB phone: ~1 GB. 4 GB tablet: ~320 MB. 2 GB phone: ~100 MB.) Red starts at 80% of it,
+     * so nobody hits it by surprise.
      */
     fun memoryLimitBytes(context: Context): Long {
         val percent = if (DeviceProfile.tier(context) == DeviceTier.LOW) 5 else 8
@@ -93,7 +103,6 @@ object UsageHealth {
 
     fun evaluate(context: Context, widgets: List<WidgetSummary>): Health {
         val fpsCap = AppSettings.getFpsCap(context)
-        val ram = DeviceProfile.totalRamBytes(context).coerceAtLeast(1L)
         val maxFps = AppSettings.maxFpsCap(context)
 
         val costs = widgets.mapNotNull { widget ->
@@ -108,9 +117,11 @@ object UsageHealth {
             widget.gif?.frames?.let { widgetCost(it, widget.speed, lowerCap, widget.slowSlideshow).first } ?: 0L
         }
 
+        // Colors follow the panel's RAM bar (which ends at the hard limit), so they always agree.
+        val limit = memoryLimitBytes(context)
         val memoryLevel = when {
-            memory > ram / 25 -> HealthLevel.TOO_MUCH
-            memory > ram / 50 -> HealthLevel.HEAVY
+            memory > limit * TOO_MUCH_SHARE -> HealthLevel.TOO_MUCH
+            memory > limit * HEAVY_SHARE -> HealthLevel.HEAVY
             else -> HealthLevel.GOOD
         }
         val animationLevel = if (flips > maxFps * 8) HealthLevel.HEAVY else HealthLevel.GOOD
@@ -130,10 +141,10 @@ object UsageHealth {
         ).maxBy { it.first.ordinal }
 
         // A widget is "heavy" if it uses most (60%+) of the memory one widget may use on this phone
-        // (usually long GIFs and videos). Only tagged when there's a problem, so a healthy setup
-        // doesn't show warnings.
+        // (usually long GIFs and videos). Only tagged when RAM is really too much (red): amber is
+        // still fine, and people shouldn't feel punished for adding GIFs.
         val perWidgetBudget = FrameLimits.forDevice(context).maxTotalPixels * 4L
-        val heavyIds = if (level == HealthLevel.GOOD) {
+        val heavyIds = if (memoryLevel != HealthLevel.TOO_MUCH) {
             emptySet()
         } else {
             costs.filter { it.second.first >= perWidgetBudget * 0.6 }.map { it.first }.toSet()
@@ -148,7 +159,7 @@ object UsageHealth {
             flipsPerSecond = flips,
             freeStorageBytes = free,
             heavyWidgetIds = heavyIds,
-            limitBytes = memoryLimitBytes(context),
+            limitBytes = limit,
             widgetMemory = costs.associate { it.first to it.second.first }
         )
     }

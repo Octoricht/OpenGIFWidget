@@ -240,7 +240,8 @@ RemoteViews can't play GIFs directly, so:
   not by the launcher's add flow. Then the button says "Save" even before a picture is picked (Pixel places pinned
   widgets without opening the editor), and closing without saving doesn't hide the widget as a ghost.
 - Videos (`gif/VideoSource`, `config/TrimDialog`): read in place with MediaMetadataRetriever (never copied, 1 GB limit),
-  trim dialog (start + length, max 3 s, 2 s on low-end phones), frames taken at the FPS cap -> master frames like GIFs. Android 9+: batch decoding
+  trim dialog (start + length, max 10 s on every phone, starts at 3 s), frames taken at the FPS cap (max 150 frames, so a
+  10 s clip plays at 15 fps: dropping fps beats blurrier frames, user's choice) -> master frames like GIFs. Android 9+: batch decoding
   with `getFramesAtIndex` (batch size ~48 MB of full-size frames) + parallel WebP saving (~1.8 s for 150 frames); fallback:
   frame-by-time (`OPTION_CLOSEST`, slow) with 2-4 parallel readers. Rotation: compare frame shape to the upright shape and
   rotate only if sideways (works whether or not the platform already rotated). Never request frames larger than the video.
@@ -264,7 +265,7 @@ RemoteViews can't play GIFs directly, so:
 - FPS cap (Settings): 10 / 15 / 24 / 30, default 30. Never above 30. Speed per widget: 0.25x-3x.
   target = avgDelay / speed. If target < 1000/fpsCap: keep floor(loop / minInterval) frames spread evenly
   (not "every Nth", which halved the fps of 30 ms GIFs), interval = loop / kept, so loop duration stays exact.
-- Videos: MediaMetadataRetriever only (no FFmpeg, no audio), extracted at the FPS cap, max 3 s (2 s on low-end phones).
+- Videos: MediaMetadataRetriever only (no FFmpeg, no audio), extracted at the FPS cap, max 10 s (150 frames max, so never below 15 fps).
 - Input size limits per file: 50 MB (50,000,000 bytes, as Android displays sizes) for images/GIFs, 1 GB for videos.
 - Fully offline: no INTERNET permission, no analytics, no tracking. Media only via photo picker / SAF, no storage permissions.
 - All user-facing text in `strings.xml`.
@@ -287,12 +288,18 @@ RemoteViews can't play GIFs directly, so:
 - Settings > Reliability explains per-brand battery settings; opens ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS
   (no REQUEST_IGNORE_BATTERY_OPTIMIZATIONS permission: Play restricts it and the app doesn't need it).
 - Device tiers (`DeviceProfile`, by total RAM): LOW (<3.5 GB reported or isLowRamDevice) / MID (<7 GB) / HIGH.
-  Max FPS cap 15 / 24 / 30 (also the default; higher options shown disabled in Settings), max video clip 2 / 3 / 3 s,
+  Max FPS cap 15 / 24 / 30 (also the default; higher options shown disabled in Settings), max video clip 10 s on all tiers,
   per-widget memory budget (`FrameLimits`) ~12 / 24 / 32 MB.
 - Usage health (`home/UsageHealth`, shown by `HealthHeader`): estimated launcher memory = shown frames x w x h x 4 bytes
-  (after FPS cap/speed); amber > 2% of RAM, red > 4% (calibrated on a smooth 9-widget, ~175 MB setup on a 12 GB phone).
+  (after FPS cap/speed); amber > 60% of the hard limit, red > 80% (user's choice: the header's
+  color follows the panel's RAM bar, which ends at the hard limit; 12 widgets at ~255 MB ran fine on a 12 GB phone).
+  The panel's RAM bar = launcher RAM / hard limit, in MB ("home screen RAM"); never show it as a "% of your limit"
+  (sounds like a paid quota, user rejected it).
   Flips/s can only make it amber (> 8 x max FPS) because widgets on other pages are paused. Storage: amber < 1 GB free,
-  red < 300 MB. "Heavy" tag (>= 60% of the per-widget budget) only when the header isn't blue. It's an estimate (no access to the launcher's real memory).
+  red < 300 MB. "Heavy" tag (>= 60% of the per-widget budget) only when RAM is red.
+  Amber from RAM or animation is "calm" (`Health.isCalm`): amber color kept, but the header says "All good for now"
+  (info icon, "Tap for details") and the panel says there's nothing to do; don't punish people for adding GIFs (user's
+  choice). Storage amber still warns. Only red shows "What you can do". It's an estimate (no access to the launcher's real memory).
 - Health panel (`home/HealthSheet`, a bottom sheet opened by tapping the header): explains widgets / storage / home
   screen RAM (with a bar: RAM used vs the hard limit). When amber/red, "What you can do": lower FPS cap (applied in place,
   shows RAM saved), the 3 heaviest widgets (tap = editor), how to remove widgets, storage settings (storage problems).

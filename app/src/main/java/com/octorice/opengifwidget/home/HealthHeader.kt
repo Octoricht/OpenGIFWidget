@@ -1,6 +1,7 @@
 package com.octorice.opengifwidget.home
 
 import android.text.format.Formatter
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -82,8 +83,9 @@ fun HealthHeader(widgetCount: Int, storageBytes: Long, health: Health?, onClick:
                 if (health != null) HealthMessage(health)
             }
             // Says the header can be tapped, and what for.
+            val onlyDetails = level == HealthLevel.GOOD || health?.isCalm == true
             Text(
-                stringResource(if (level == HealthLevel.GOOD) R.string.health_tap_details else R.string.health_tap_actions),
+                stringResource(if (onlyDetails) R.string.health_tap_details else R.string.health_tap_actions),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = LocalContentColor.current.copy(alpha = 0.8f)
@@ -105,6 +107,20 @@ private fun Stat(value: String, label: String, modifier: Modifier = Modifier) {
 private fun HealthMessage(health: Health) {
     val context = LocalContext.current
     val lowerCap = health.lowerCap
+    // Amber from the widgets themselves: still fine, so reassure instead of warning.
+    if (health.isCalm) {
+        val what = if (health.reason == HealthReason.ANIMATION) {
+            pluralStringResource(R.plurals.health_animation_calm, health.flipsPerSecond, health.flipsPerSecond)
+        } else {
+            stringResource(R.string.health_memory, Formatter.formatShortFileSize(context, health.memoryBytes))
+        }
+        MessageRow(
+            icon = R.drawable.ic_info,
+            title = stringResource(R.string.health_calm_title),
+            text = "$what ${stringResource(R.string.health_calm_text)}"
+        )
+        return
+    }
     val detail = when (health.reason) {
         HealthReason.MEMORY -> {
             val problem = stringResource(R.string.health_memory, Formatter.formatShortFileSize(context, health.memoryBytes))
@@ -129,16 +145,21 @@ private fun HealthMessage(health: Health) {
         null -> ""
     }
 
+    MessageRow(
+        icon = R.drawable.ic_warning,
+        title = stringResource(if (health.level == HealthLevel.TOO_MUCH) R.string.health_too_much_title else R.string.health_heavy_title),
+        text = detail
+    )
+}
+
+@Composable
+private fun MessageRow(@DrawableRes icon: Int, title: String, text: String) {
     Row(verticalAlignment = Alignment.Top) {
-        Icon(painterResource(R.drawable.ic_warning), contentDescription = null, modifier = Modifier.size(20.dp))
+        Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(10.dp))
         Column {
-            Text(
-                stringResource(if (health.level == HealthLevel.TOO_MUCH) R.string.health_too_much_title else R.string.health_heavy_title),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold
-            )
-            Text(detail, style = MaterialTheme.typography.bodySmall)
+            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(text, style = MaterialTheme.typography.bodySmall)
         }
     }
 }

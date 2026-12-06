@@ -44,12 +44,13 @@ import java.util.Locale
 import kotlin.math.min
 
 private const val MIN_CLIP_MS = 500L
+private const val DEFAULT_CLIP_MS = 3_000L
 
 /** Which slider is being dragged right now, if any. */
 private enum class Scrubbing { START, END }
 
 /**
- * Picks which part of a video becomes the widget: a start time and a length (up to 2-3 s, by phone tier).
+ * Picks which part of a video becomes the widget: a start time and a length (up to 10 s).
  * The preview plays the chosen clip in a loop; while you drag a slider it stops and shows the
  * exact frame you're on (the first frame for Start, the last frame for Length).
  * [loadFrame] gives a still frame, used only if this phone can't play the video live.
@@ -59,7 +60,7 @@ fun TrimDialog(
     uri: Uri,
     info: VideoInfo,
     fpsCap: Int,
-    maxClipMs: Long, // longest clip this phone allows (2-3 s, see DeviceTier)
+    maxClipMs: Long, // longest clip allowed (10 s, see DeviceTier)
     loadFrame: suspend (timeMs: Long) -> Bitmap?,
     onCancel: () -> Unit,
     onConfirm: (startMs: Long, lengthMs: Long) -> Unit
@@ -68,7 +69,8 @@ fun TrimDialog(
     val duration = info.durationMs
     val minLength = min(MIN_CLIP_MS, duration)
     var startMs by remember { mutableFloatStateOf(0f) }
-    var lengthMs by remember { mutableFloatStateOf(min(maxClipMs, duration).toFloat()) }
+    // Starts at 3 s (the old limit: smooth and light); drag for up to [maxClipMs].
+    var lengthMs by remember { mutableFloatStateOf(minOf(DEFAULT_CLIP_MS, maxClipMs, duration).toFloat()) }
     var scrubbing by remember { mutableStateOf<Scrubbing?>(null) }
     val maxStart = (duration - minLength).coerceAtLeast(0L).toFloat()
     val maxLength = min(maxClipMs.toFloat(), duration - startMs).coerceAtLeast(minLength.toFloat())

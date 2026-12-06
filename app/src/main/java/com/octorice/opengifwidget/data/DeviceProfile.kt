@@ -5,13 +5,14 @@ import android.content.Context
 
 /**
  * How capable the phone is, judged by its memory. Cheaper phones get gentler limits:
- * [maxFpsCap] highest FPS cap, [maxClipMs] longest video clip. Shorter clips have fewer frames,
- * so each frame can be bigger (sharper) within the same memory budget.
+ * [maxFpsCap] highest FPS cap, [maxClipMs] longest video clip (10 s on every phone: a clip never
+ * has more than FrameExtractor.MAX_FRAMES = 150 frames, so a 10 s clip plays at 15 fps or more;
+ * we'd rather drop fps than make frames blurrier).
  */
 enum class DeviceTier(val maxFpsCap: Int, val maxClipMs: Long) {
-    LOW(maxFpsCap = 15, maxClipMs = 2_000),  // about 3 GB of RAM or less, or "Android Go" phones
-    MID(maxFpsCap = 24, maxClipMs = 3_000),  // about 4-6 GB
-    HIGH(maxFpsCap = 30, maxClipMs = 3_000)  // about 8 GB or more
+    LOW(maxFpsCap = 15, maxClipMs = 10_000),  // about 3 GB of RAM or less, or "Android Go" phones
+    MID(maxFpsCap = 24, maxClipMs = 10_000),  // about 4-6 GB
+    HIGH(maxFpsCap = 30, maxClipMs = 10_000)  // about 8 GB or more
 }
 
 object DeviceProfile {

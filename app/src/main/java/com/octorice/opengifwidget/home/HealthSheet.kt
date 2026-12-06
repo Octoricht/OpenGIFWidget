@@ -116,7 +116,15 @@ fun HealthSheet(
                 )
             }
 
-            if (health.level != HealthLevel.GOOD) {
+            if (health.isCalm) {
+                // Amber from the widgets themselves: still fine, nothing to ask of the user.
+                HorizontalDivider()
+                Text(
+                    stringResource(R.string.sheet_calm_text),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else if (health.level != HealthLevel.GOOD) {
                 HorizontalDivider()
                 Text(stringResource(R.string.sheet_actions_title), style = MaterialTheme.typography.titleMedium)
 

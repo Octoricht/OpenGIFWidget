@@ -36,6 +36,14 @@
     <string name="health_tip_cap_smooth" tools:ignore="PluralsCandidate">An FPS cap of %1$d would make it lighter.</string>
     <string name="health_tip_fewer">Fewer animated widgets on the same screen helps.</string>
     <string name="health_storage">Your device has only %1$s of free storage left. Free up some space to keep things running smoothly.</string>
+    <!-- Amber because of the widgets themselves: still fine, so reassure instead of warn -->
+    <string name="health_calm_title">All good for now</string>
+    <string name="health_calm_text">That\'s fine, so feel free to add more. If it ever gets too much, you\'ll see it here, with what helps.</string>
+    <plurals name="health_animation_calm">
+        <item quantity="one">Your widgets change frames about %1$d time per second in total.</item>
+        <item quantity="other">Your widgets change frames about %1$d times per second in total.</item>
+    </plurals>
+    <string name="sheet_calm_text">Nothing to do for now. Your home screen is getting fuller, but everything keeps running fine. If it ever gets too much, this panel shows what helps.</string>
     <string name="health_tap_details">Tap for details</string>
     <string name="health_tap_actions">Tap to see what you can do</string>
 
