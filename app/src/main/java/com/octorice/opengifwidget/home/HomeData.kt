@@ -120,6 +120,6 @@ object HomeData {
         val manager = AppWidgetManager.getInstance(context)
         if (!manager.isRequestPinAppWidgetSupported) return false
         val provider = if (slideshow) SlideshowWidgetProvider::class.java else GifWidgetProvider::class.java
-        return manager.requestPinAppWidget(ComponentName(context, provider), null, null)
+        return manager.requestPinAppWidget(ComponentName(context, provider), null, PinnedWidget.callback(context))
     }
 }

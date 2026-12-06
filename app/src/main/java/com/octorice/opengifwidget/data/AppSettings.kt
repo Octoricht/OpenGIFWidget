@@ -30,4 +30,11 @@ object AppSettings {
     fun setFpsCap(context: Context, fps: Int) {
         prefs(context).edit { putInt("fps_cap", fps.coerceAtMost(maxFpsCap(context))) }
     }
+
+    /** True once "Got it" was tapped on the main screen's resize tip (it never comes back). */
+    fun isResizeTipDone(context: Context): Boolean = prefs(context).getBoolean("resize_tip_done", false)
+
+    fun setResizeTipDone(context: Context) {
+        prefs(context).edit { putBoolean("resize_tip_done", true) }
+    }
 }

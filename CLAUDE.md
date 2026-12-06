@@ -232,6 +232,11 @@ RemoteViews can't play GIFs directly, so:
     is dropped before reaching the launcher (and the app can't know the flipper's current child). Don't retry it
     (stable ids, unique-label tricks were tried and failed). Slow ones: `NextPictureReceiver` ACTION_TAP_NEXT ->
     `advance` + full redraw (the new picture gets its full time).
+- Resizing (`ui/ResizeHelp.kt`): apps can't resize placed widgets, so the app explains it. Editor: a "How do I resize
+  my widget?" link under the preview opens `ResizeHelpSheet` (looping `ResizeDemo` drawing + 3 steps worded per brand
+  via `Build.MANUFACTURER`; Samsung gets the "Lock Home screen layout" hint). No size badge on the preview (user removed
+  it; grid cells can't be read reliably anyway). Main screen: one-time "Make it any size" tip card above the cards once
+  a widget has a picture (`AppSettings` `resize_tip_done`). Widget list descriptions say "Resize it any way you like".
 - New widgets default to Fill.
 - Widget shape (`WidgetSizes.currentSizeDp`): portrait = min width x max height, landscape = max width x min height.
   Landscape only counts on big screens (smallestScreenWidthDp >= 600, e.g. tablets): phone home screens stay portrait

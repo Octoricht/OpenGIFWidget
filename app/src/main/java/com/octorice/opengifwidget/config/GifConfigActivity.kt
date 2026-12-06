@@ -48,6 +48,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -128,6 +129,8 @@ import androidx.compose.ui.unit.max
 import kotlin.math.exp
 import kotlin.math.ln
 import com.octorice.opengifwidget.ui.ShapedBox
+import com.octorice.opengifwidget.ui.ResizeHelpLink
+import com.octorice.opengifwidget.ui.ResizeHelpSheet
 import com.octorice.opengifwidget.shape.WidgetShape
 import com.octorice.opengifwidget.shape.ShapeStyle
 import com.octorice.opengifwidget.shape.PixelSize
@@ -198,6 +201,9 @@ class GifConfigActivity : ComponentActivity() {
          * Not set when the launcher opens this while you're adding a widget.
          */
         const val EXTRA_ON_HOME_SCREEN = "com.octorice.opengifwidget.ON_HOME_SCREEN"
+
+        /** Set when the app opens this right after its own "Add widget" placed the widget. */
+        const val EXTRA_NEW_FROM_APP = "com.octorice.opengifwidget.NEW_FROM_APP"
     }
 
     private var appWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
@@ -219,6 +225,9 @@ class GifConfigActivity : ComponentActivity() {
             finish()
             return
         }
+        // If the launcher opened this itself for a widget added from the app, the main screen
+        // mustn't open a second editor for it.
+        com.octorice.opengifwidget.home.PinnedWidget.editorOpenedFor = appWidgetId
         // Frames prepared last time but never saved are no longer wanted.
         if (savedInstanceState == null) discardUnsavedFrames()
 
@@ -601,6 +610,10 @@ class GifConfigActivity : ComponentActivity() {
 
     private fun finishWithSuccess() {
         savedSuccessfully = true
+        // Just added with the app's "Add widget": the main screen scrolls to its card and makes it glow.
+        if (intent?.getBooleanExtra(EXTRA_NEW_FROM_APP, false) == true) {
+            com.octorice.opengifwidget.home.PinnedWidget.highlight = appWidgetId
+        }
         setResult(RESULT_OK, resultIntent())
         finish()
     }
@@ -1241,9 +1254,11 @@ private fun EditorScreen(
                     modifier = Modifier
                         .weight(1f)
                         .verticalScroll(scrollState)
-                        .padding(horizontal = 20.dp, vertical = 8.dp),
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
+                    // Every section sits on its own card ("island"), so the editor doesn't feel cluttered.
+                    EditorCard {
                     if (slideshow) {
                         SlideshowSection(
                             slides = slides,
@@ -1344,8 +1359,10 @@ private fun EditorScreen(
                             }
                         }
                     }
+                    }
 
-                    Spacer(Modifier.height(24.dp))
+                    Spacer(Modifier.height(CARD_GAP))
+                    EditorCard {
                     SectionTitle(stringResource(R.string.editor_display), R.drawable.ic_display)
                     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                         ScaleMode.entries.forEachIndexed { index, mode ->
@@ -1403,8 +1420,10 @@ private fun EditorScreen(
                             }
                         }
                     }
+                    }
 
-                    Spacer(Modifier.height(24.dp))
+                    Spacer(Modifier.height(CARD_GAP))
+                    EditorCard {
                     SectionTitle(stringResource(R.string.editor_shape), R.drawable.ic_shape)
                     ShapePicker(
                         shape,
@@ -1457,6 +1476,7 @@ private fun EditorScreen(
                             Switch(checked = roundCorners, onCheckedChange = { haptics.toggle(it); roundCorners = it }, enabled = busy == null)
                         }
                     }
+                    }
 
                     // Playback: after Shape in both editors. Slideshows: time per picture, transition, Shuffle.
                     if (slideshow) {
@@ -1485,18 +1505,23 @@ private fun EditorScreen(
                     }
                     // Speed only matters for animations, not still pictures.
                     if (!slideshow && master != null && master.frameCount > 1) {
-                        Spacer(Modifier.height(24.dp))
-                        // "Playback", like the slideshow's section (Speed is the slider's own label).
-                        SectionTitle(stringResource(R.string.slideshow_playback), R.drawable.ic_playback)
-                        SpeedPicker(speed, master, fpsCap, enabled = busy == null, onChange = { speed = it })
+                        Spacer(Modifier.height(CARD_GAP))
+                        EditorCard {
+                            // "Playback", like the slideshow's section (Speed is the slider's own label).
+                            SectionTitle(stringResource(R.string.slideshow_playback), R.drawable.ic_playback)
+                            SpeedPicker(speed, master, fpsCap, enabled = busy == null, onChange = { speed = it })
+                        }
                     }
 
-                    Spacer(Modifier.height(24.dp))
-                    SectionTitle(stringResource(R.string.editor_background), R.drawable.ic_background)
-                    BackgroundPicker(background, enabled = busy == null, onChange = { background = it })
+                    Spacer(Modifier.height(CARD_GAP))
+                    EditorCard {
+                        SectionTitle(stringResource(R.string.editor_background), R.drawable.ic_background)
+                        BackgroundPicker(background, enabled = busy == null, onChange = { background = it })
+                    }
 
                     // When tapped: the very last section.
-                    Spacer(Modifier.height(24.dp))
+                    Spacer(Modifier.height(CARD_GAP))
+                    EditorCard {
                     TapSection(
                         action = tapAction,
                         app = tapApp,
@@ -1518,6 +1543,7 @@ private fun EditorScreen(
                             pickingApp = true
                         }
                     )
+                    }
 
                     error?.let {
                         Spacer(Modifier.height(16.dp))
@@ -1527,6 +1553,28 @@ private fun EditorScreen(
                 }
             }
         }
+    }
+}
+
+/** Space between two editor cards. */
+internal val CARD_GAP = 12.dp
+
+/**
+ * One editor section's "island": a softly tinted rounded card (a step lighter than the page in
+ * dark mode, a step darker in light mode), so each section stands on its own.
+ */
+@Composable
+internal fun EditorCard(content: @Composable ColumnScope.() -> Unit) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = RoundedCornerShape(24.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.padding(16.dp),
+            content = content
+        )
     }
 }
 
@@ -1583,6 +1631,8 @@ private fun Preview(
 ) {
     val haptics = rememberHaptics()
     val cornerRadius by animateDpAsState(if (squareCorners) 0.dp else 24.dp, label = "corners")
+    var showResizeHelp by remember { mutableStateOf(false) }
+    if (showResizeHelp) ResizeHelpSheet(onClose = { showResizeHelp = false })
 
     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         // As wide as the screen allows, but never taller than [maxPreviewHeight] (for tall widgets).
@@ -1687,6 +1737,11 @@ private fun Preview(
                         }
                     }
                 }
+            }
+
+            // Resizing happens on the home screen: this link explains how (hidden while repositioning).
+            AnimatedVisibility(visible = !repositioning) {
+                ResizeHelpLink(onClick = { showResizeHelp = true }, modifier = Modifier.padding(top = 2.dp))
             }
 
             // While repositioning: a zoom slider (one-hand use), then keep the new spot or go back.

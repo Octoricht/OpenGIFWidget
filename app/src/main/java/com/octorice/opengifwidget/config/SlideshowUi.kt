@@ -217,8 +217,8 @@ internal fun SlideshowPlayback(
 ) {
     val haptics = rememberHaptics()
     if (slideCount < 2) return
-    Column {
-        Spacer(Modifier.height(24.dp))
+    Spacer(Modifier.height(CARD_GAP))
+    EditorCard {
         SectionTitle(stringResource(R.string.slideshow_playback), R.drawable.ic_playback)
         TimePerPicture(seconds, enabled, onSeconds)
         // Slow mode: the picture changes while you're not looking, so there's no transition.

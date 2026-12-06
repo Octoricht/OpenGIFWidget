@@ -105,6 +105,11 @@
             android:name=".widget.NextPictureReceiver"
             android:exported="false" />
 
+        <!-- The launcher says a widget added from the app is placed: its editor opens right away. -->
+        <receiver
+            android:name=".home.WidgetPlacedReceiver"
+            android:exported="false" />
+
         <!-- Redraws every widget after a reboot or an app update (see RestoreWidgetsReceiver). -->
         <receiver
             android:name=".widget.RestoreWidgetsReceiver"

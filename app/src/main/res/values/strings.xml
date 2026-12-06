@@ -2,10 +2,10 @@
     <string name="app_name">OpenGIFWidget</string>
     <!-- Invisible (zero-width space) so the launcher shows no title under the widgets. -->
     <string name="widget_name">\u200B</string>
-    <string name="widget_description">Shows a picture, GIF or video on your home screen</string>
+    <string name="widget_description">Shows a picture, GIF or video on your home screen. Resize it any way you like</string>
     <string name="widget_image_description">Widget picture</string>
     <string name="widget_tap_to_choose">Tap to choose a picture</string>
-    <string name="slideshow_widget_description">A slideshow of up to 20 pictures on your home screen</string>
+    <string name="slideshow_widget_description">A slideshow of up to 20 pictures on your home screen. Resize it any way you like</string>
     <string name="widget_tap_to_choose_slideshow">Tap to choose pictures</string>
     <string name="widget_tap_to_repick">Tap and pick this file again</string>
 
@@ -361,4 +361,22 @@
     <string name="card_tap_app">Tap opens %1$s</string>
     <string name="card_tap_next">Tap shows the next picture</string>
     <string name="card_tap_nothing">Taps do nothing</string>
+    <!-- Resizing: only the home screen can do it, so the app explains how (ui/ResizeHelp.kt) -->
+    <string name="resize_help_link">How do I resize my widget?</string>
+    <string name="resize_help_title">Resize your widget</string>
+    <string name="resize_help_intro">Widgets are resized on your home screen, not in apps. Make yours any size you like.</string>
+    <string name="resize_help_on_brand">On your %1$s</string>
+    <string name="resize_help_on_phone">On your phone</string>
+    <string name="resize_step_hold">Touch and hold your widget, then let go.</string>
+    <string name="resize_step_drag_dots">Drag the dots on the frame around it.</string>
+    <string name="resize_step_drag_edges">Drag the edges of the frame around it.</string>
+    <string name="resize_step_done">Tap an empty spot to finish.</string>
+    <string name="resize_help_adjusts">Your picture adjusts to the new size by itself.</string>
+    <string name="resize_trouble">Nothing happens? Your home screen layout may be locked: look for \"Lock layout\" in your home screen settings.</string>
+    <string name="resize_trouble_samsung">Nothing happens? Turn off Lock Home screen layout in Settings &gt; Home screen.</string>
+    <string name="resize_demo_description">A finger holds a widget, then drags its edge to make it wider</string>
+    <string name="resize_tip_title">Make it any size</string>
+    <string name="resize_tip_text">Touch and hold your widget on the home screen, then drag its edges.</string>
+    <string name="resize_tip_how">Show me how</string>
+    <string name="resize_tip_got_it">Got it</string>
 </resources>

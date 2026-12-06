@@ -6,7 +6,19 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.animation.SizeTransform
+import com.octorice.opengifwidget.ui.ResizeDemo
+import com.octorice.opengifwidget.ui.ResizeHelpSheet
 import androidx.activity.compose.BackHandler
 import android.text.format.Formatter
 import androidx.compose.animation.AnimatedContent
@@ -132,6 +144,10 @@ fun HomeScreen(
     var toRemove by remember { mutableStateOf<WidgetSummary?>(null) } // long-pressed card
     var showHealth by remember { mutableStateOf(false) } // the panel behind the header
     var addMenuOpen by remember { mutableStateOf(false) } // "Add widget" split into its two choices
+    var highlightId by remember { mutableStateOf<Int?>(null) } // new card that glows once
+    // "Make it any size" tip: shown above the cards until "Got it" is tapped once.
+    var resizeTipDone by remember { mutableStateOf(AppSettings.isResizeTipDone(context)) }
+    var showResizeHelp by remember { mutableStateOf(false) }
 
     // Read again whenever the screen comes back (e.g. after changing it in Settings).
     var fpsCap by remember(refreshKey) { mutableIntStateOf(AppSettings.getFpsCap(context)) }
@@ -144,6 +160,13 @@ fun HomeScreen(
         }
         widgets = loaded
         health = verdict
+        // A widget just added and saved from the app: scroll to its card and make it glow once.
+        PinnedWidget.highlight?.let { id ->
+            if (loaded.any { it.appWidgetId == id }) {
+                PinnedWidget.highlight = null
+                highlightId = id
+            }
+        }
     }
 
     LaunchedEffect(refreshKey) { reload() }
@@ -213,7 +236,16 @@ fun HomeScreen(
                 ScreenState.Empty -> EmptyState(onAddWidget)
                 ScreenState.List -> WidgetGrid(
                     widgets.orEmpty(), health, fpsCap, onOpenWidget, onOpenHealth = { showHealth = true },
-                    onLongPress = { toRemove = it }
+                    onLongPress = { toRemove = it },
+                    highlightId = highlightId,
+                    onHighlightDone = { highlightId = null },
+                    // Only once a widget has a picture: that's when people wonder how to make it bigger.
+                    showResizeTip = !resizeTipDone && widgets.orEmpty().any { it.gif != null },
+                    onResizeTipHow = { showResizeHelp = true },
+                    onResizeTipDone = {
+                        AppSettings.setResizeTipDone(context)
+                        resizeTipDone = true
+                    }
                 )
             }
         }
@@ -228,6 +260,7 @@ fun HomeScreen(
     }
 
     val current = health
+    if (showResizeHelp) ResizeHelpSheet(onClose = { showResizeHelp = false })
     if (showHealth && current != null) {
         HealthSheet(
             health = current,
@@ -296,6 +329,82 @@ fun HomeScreen(
 
 private enum class ScreenState { Loading, Empty, List }
 
+/**
+ * "Make it any size": a one-time tip above the cards (people kept asking how to resize widgets).
+ * The little moving drawing shows a widget being dragged wider; "Show me how" opens the full help.
+ */
+@Composable
+private fun ResizeTipCard(onHow: () -> Unit, onGotIt: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Surface(color = colors.secondaryContainer, shape = RoundedCornerShape(24.dp), modifier = modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 8.dp, bottom = 8.dp)) {
+            ResizeDemo(Modifier.size(width = 96.dp, height = 72.dp).align(Alignment.Top))
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.resize_tip_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = colors.onSecondaryContainer
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    stringResource(R.string.resize_tip_text),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSecondaryContainer
+                )
+                Row(Modifier.align(Alignment.End)) {
+                    androidx.compose.material3.TextButton(onClick = onHow) { Text(stringResource(R.string.resize_tip_how)) }
+                    androidx.compose.material3.TextButton(onClick = onGotIt) { Text(stringResource(R.string.resize_tip_got_it)) }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * "Here's your new widget": a light runs around the card's outline twice (a soft glow under it),
+ * then fades away. Calls [onDone] when finished, so it only plays once.
+ */
+@Composable
+private fun Modifier.newCardGlow(onDone: () -> Unit): Modifier {
+    val color = MaterialTheme.colorScheme.primary
+    val turn = remember { Animatable(0f) }
+    val strength = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(350) // let the scroll settle first
+        launch { strength.animateTo(1f, tween(250)) }
+        turn.animateTo(720f, tween(2400, easing = LinearEasing))
+        strength.animateTo(0f, tween(500))
+        onDone()
+    }
+    return drawWithContent {
+        drawContent()
+        val a = strength.value
+        if (a <= 0f) return@drawWithContent
+        val width = 3.dp.toPx()
+        val radius = CornerRadius(24.dp.toPx() - width / 2)
+        val inset = Offset(width / 2, width / 2)
+        val box = Size(size.width - width, size.height - width)
+        // Soft, steady glow along the whole outline.
+        drawRoundRect(color.copy(alpha = 0.35f * a), inset, box, radius, style = Stroke(width))
+        // The running light: a bright spot of a turning sweep gradient, kept only on the outline.
+        drawContext.canvas.saveLayer(Rect(Offset.Zero, size), androidx.compose.ui.graphics.Paint())
+        drawRoundRect(Color.White, inset, box, radius, style = Stroke(width * 1.6f))
+        rotate(turn.value) {
+            drawCircle(
+                brush = Brush.sweepGradient(
+                    0f to Color.Transparent, 0.12f to color.copy(alpha = a), 0.22f to Color.White.copy(alpha = a),
+                    0.3f to Color.Transparent, 1f to Color.Transparent,
+                    center = center
+                ),
+                radius = size.maxDimension,
+                blendMode = BlendMode.SrcIn
+            )
+        }
+        drawContext.canvas.restore()
+    }
+}
+
 @Composable
 private fun WidgetGrid(
     widgets: List<WidgetSummary>,
@@ -303,9 +412,21 @@ private fun WidgetGrid(
     fpsCap: Int,
     onOpenWidget: (Int) -> Unit,
     onOpenHealth: () -> Unit,
-    onLongPress: (WidgetSummary) -> Unit
+    onLongPress: (WidgetSummary) -> Unit,
+    highlightId: Int?,
+    onHighlightDone: () -> Unit,
+    showResizeTip: Boolean,
+    onResizeTipHow: () -> Unit,
+    onResizeTipDone: () -> Unit
 ) {
     val context = LocalContext.current
+    val gridState = rememberLazyStaggeredGridState()
+    // Scroll the new card into view (the health header is item 0, so cards start at 1).
+    LaunchedEffect(highlightId) {
+        val index = widgets.indexOfFirst { it.appWidgetId == highlightId }
+        // (+1 more while the resize tip sits above the cards.)
+        if (highlightId != null && index >= 0) gridState.animateScrollToItem(index + 1 + (if (showResizeTip) 1 else 0))
+    }
     // Big screens (tablets: the shorter side is at least 600dp) get much bigger cards.
     val window = LocalWindowInfo.current.containerSize
     val bigScreen = with(LocalDensity.current) { minOf(window.width, window.height).toDp() } >= 600.dp
@@ -316,6 +437,7 @@ private fun WidgetGrid(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 104.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalItemSpacing = 12.dp,
+        state = gridState,
         modifier = Modifier.fillMaxSize()
     ) {
         item(span = StaggeredGridItemSpan.FullLine) {
@@ -326,6 +448,11 @@ private fun WidgetGrid(
                 onClick = onOpenHealth
             )
         }
+        if (showResizeTip) {
+            item(key = "resize_tip", span = StaggeredGridItemSpan.FullLine) {
+                ResizeTipCard(onHow = onResizeTipHow, onGotIt = onResizeTipDone, modifier = Modifier.animateItem())
+            }
+        }
         items(widgets, key = { it.appWidgetId }) { widget ->
             WidgetCard(
                 widget = widget,
@@ -333,7 +460,12 @@ private fun WidgetGrid(
                 fpsCap = fpsCap,
                 onClick = { onOpenWidget(widget.appWidgetId) },
                 onLongClick = { onLongPress(widget) },
-                modifier = Modifier.animateItem() // Cards slide smoothly when the list changes.
+                modifier = Modifier
+                    .animateItem() // Cards slide smoothly when the list changes.
+                    .then(
+                        if (widget.appWidgetId == highlightId) Modifier.newCardGlow(onHighlightDone)
+                        else Modifier
+                    )
             )
         }
         item(span = StaggeredGridItemSpan.FullLine) {
@@ -765,16 +897,17 @@ private fun AddWidgetButton(open: Boolean, onOpen: () -> Unit, onPick: (slidesho
                 text = { Text(stringResource(R.string.home_add_widget)) }
             )
         } else {
+            // "Normal widget" on the right, where the thumb (and the "Add widget" button) already is.
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ExtendedFloatingActionButton(
-                    onClick = { haptics.press(); onPick(false) },
-                    icon = { Icon(painterResource(R.drawable.ic_widget_normal), contentDescription = null) },
-                    text = { Text(stringResource(R.string.home_add_normal), maxLines = 1) }
-                )
                 ExtendedFloatingActionButton(
                     onClick = { haptics.press(); onPick(true) },
                     icon = { Icon(painterResource(R.drawable.ic_widget_slideshow), contentDescription = null) },
                     text = { Text(stringResource(R.string.home_add_slideshow), maxLines = 1) }
+                )
+                ExtendedFloatingActionButton(
+                    onClick = { haptics.press(); onPick(false) },
+                    icon = { Icon(painterResource(R.drawable.ic_widget_normal), contentDescription = null) },
+                    text = { Text(stringResource(R.string.home_add_normal), maxLines = 1) }
                 )
             }
         }

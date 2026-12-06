@@ -9,9 +9,12 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.octorice.opengifwidget.config.GifConfigActivity
 import com.octorice.opengifwidget.home.HomeScreen
+import com.octorice.opengifwidget.home.PinnedWidget
 import com.octorice.opengifwidget.settings.SettingsActivity
 import com.octorice.opengifwidget.ui.theme.OpenGIFWidgetTheme
 import com.octorice.opengifwidget.widget.GifWidgetProvider
@@ -33,9 +36,18 @@ class MainActivity : ComponentActivity() {
             OpenGIFWidgetTheme {
                 HomeScreen(
                     refreshKey = refreshKey,
-                    onOpenWidget = ::openWidgetSettings,
+                    onOpenWidget = { openWidgetSettings(it) },
                     onOpenSettings = { startActivity(Intent(this, SettingsActivity::class.java)) }
                 )
+            }
+        }
+        // A widget added with "Add widget": once the launcher has placed it, open its editor
+        // straight away (only while this screen is in front, never over another app).
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                PinnedWidget.justPlaced.collect { id ->
+                    if (id != null) PinnedWidget.take()?.let { openWidgetSettings(it, newWidget = true) }
+                }
             }
         }
     }
@@ -64,12 +76,13 @@ class MainActivity : ComponentActivity() {
     }
 
     /** Opens the same "Choose a GIF" screen you get when tapping the widget itself. */
-    private fun openWidgetSettings(appWidgetId: Int) {
+    private fun openWidgetSettings(appWidgetId: Int, newWidget: Boolean = false) {
         startActivity(
             Intent(this, GifConfigActivity::class.java)
                 .setAction(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE)
                 .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
                 .putExtra(GifConfigActivity.EXTRA_ON_HOME_SCREEN, true)
+                .putExtra(GifConfigActivity.EXTRA_NEW_FROM_APP, newWidget)
         )
     }
 }
