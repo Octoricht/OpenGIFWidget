@@ -154,6 +154,12 @@ RemoteViews can't play GIFs directly, so:
   - Delete (`CustomShapes.delete`): confirm (says how many widgets use it), PNG removed, each user widget: `saveShape(null)`
     + `refreshIfNeeded` (re-cut, old frames deleted; never RAM-limited) + redraw.
   - Reposition (`ZoomView`) dims outside a custom shape with its mask (DstOut on a layer), since there's no outline.
+  - TalkBack: your shapes have no names on screen, so their tiles (Shape row, Settings grid) say "Your shape N"
+    (`shape_yours_number`, same oldest-first numbering in both places).
+- Shape masks in the UI are made OFF the main thread: `ui/rememberInBackground` (Dispatchers.Default; keeps the last
+  result until the new one is ready, null the first time). Used by `ShapedBox` (mask + shine; content is drawn only
+  once the mask exists, never uncut), `ShapeIcon` for custom shapes, ZoomView's custom-shape dimming and the Settings
+  shape preview. Never call `ShapeMask.render` inside `remember` in a composable.
 , shared by editor preview, Reposition and frame baking): the "box" = shape box, or the widget
   without a shape. Zoom 1 = Fill (picture just covers the box); `fitZoom` = Fit (whole picture just fits, <= 1).
   `Zoom.box()` = the part of the picture the box shows, in picture pixels (can reach past the picture when zoomed out):

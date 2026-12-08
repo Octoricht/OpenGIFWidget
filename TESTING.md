@@ -58,6 +58,8 @@ Real devices that can't be emulated: Samsung (One UI), Xiaomi (MIUI/HyperOS), On
 - [ ] Light theme, new slideshow (transparent): "Your widget will show here" is readable
 - [ ] Right-to-left: Developer options > "Force RTL layout direction": layout mirrors, back arrow points right
 - [ ] Edge-to-edge: nothing hidden under the status bar, navigation bar or camera cutout
+- [ ] TalkBack on: your shapes in the editor's Shape row and in Settings > Your shapes are read as "Your shape 1, 2...";
+  shape previews, cards and Reposition still show their shapes (made in the background, no uncut flash)
 - [ ] What's new: install 1.0, add widgets, update to 1.1: the sheet opens once with your own pictures in the
   drawings; close it, reopen the app: gone. Fresh install of 1.1: never shows. Settings > About reopens it
 

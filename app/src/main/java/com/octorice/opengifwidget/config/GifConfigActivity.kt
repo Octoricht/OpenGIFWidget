@@ -1885,7 +1885,8 @@ private fun ZoomView(
     // Shapes made from a picture have no outline: their mask, sized to the window, dims what's cut away.
     var viewSize by remember { mutableStateOf(IntSize.Zero) }
     val marginPx = with(androidx.compose.ui.platform.LocalDensity.current) { 24.dp.toPx() }
-    val windowMask = remember(shape, viewSize, aspectRatio) {
+    // Made in the background (a custom shape is read from its file).
+    val windowMask = com.octorice.opengifwidget.ui.rememberInBackground(shape, viewSize, aspectRatio) {
         if (shape == null || shape.hasOutline || viewSize.width <= 0) {
             null
         } else {

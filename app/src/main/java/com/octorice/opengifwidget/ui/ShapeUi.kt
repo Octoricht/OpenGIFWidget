@@ -1,5 +1,10 @@
 package com.octorice.opengifwidget.ui
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -62,10 +67,27 @@ import com.octorice.opengifwidget.shape.CustomShape
 import androidx.compose.material3.Icon
 import androidx.compose.ui.res.painterResource
 
-/** The shape's mask at this size, made once (and again only if the shape or size changes). */
+/**
+ * Makes something from a shape on a background thread (masks can take a moment: patterns, edge
+ * styles, your own shapes read from a file), so scrolling and opening screens never stutter.
+ * Until it's ready: the last result (switching shapes never flashes empty), or null the first time.
+ */
 @Composable
-private fun rememberMask(shape: WidgetShape, size: IntSize): ImageBitmap =
-    remember(shape, size) { ShapeMask.render(shape, size.width, size.height).asImageBitmap() }
+internal fun <T : Any> rememberInBackground(vararg keys: Any?, make: () -> T?): T? {
+    var result by remember { mutableStateOf<T?>(null) }
+    LaunchedEffect(*keys) {
+        result = withContext(Dispatchers.Default) { runCatching(make).getOrNull() }
+    }
+    return result
+}
+
+/** The shape's mask at this size, made in the background (again only if the shape or size changes). */
+@Composable
+private fun rememberMask(shape: WidgetShape, size: IntSize): ImageBitmap? =
+    rememberInBackground(shape, size) {
+        if (size.width <= 0 || size.height <= 0) null
+        else ShapeMask.render(shape, size.width, size.height).asImageBitmap()
+    }
 
 /**
  * Draws like a widget with a shape: the shape's box (the biggest box with the shape's aspect that
@@ -86,8 +108,8 @@ fun ShapedBox(
         val sizePx = with(LocalDensity.current) { IntSize(boxWidth.roundToPx(), boxHeight.roundToPx()) }
         val mask = rememberMask(shape, sizePx)
         // The shape's light on top (the CD's shiny plastic). Cards show frames that already have it.
-        val shine = remember(shape, sizePx, cutContent) {
-            if (cutContent) shape.renderShine(sizePx.width, sizePx.height)?.asImageBitmap() else null
+        val shine = rememberInBackground(shape, sizePx, cutContent) {
+            if (cutContent && sizePx.width > 0 && sizePx.height > 0) shape.renderShine(sizePx.width, sizePx.height)?.asImageBitmap() else null
         }
         val tint = Color(background.color)
         val alpha = background.alpha / 255f
@@ -96,7 +118,7 @@ fun ShapedBox(
                 .size(boxWidth, boxHeight)
                 // The background: the mask tinted with the color, faded to the opacity (like the widget).
                 .drawBehind {
-                    if (alpha > 0f) drawImage(mask, alpha = alpha, colorFilter = ColorFilter.tint(tint, BlendMode.SrcIn))
+                    if (alpha > 0f && mask != null) drawImage(mask, alpha = alpha, colorFilter = ColorFilter.tint(tint, BlendMode.SrcIn))
                 }
                 // The light last, on top of the (maybe spinning) picture, so it stays still.
                 .drawWithContent {
@@ -113,8 +135,11 @@ fun ShapedBox(
                                 // Drawn on its own layer, so the mask only cuts the picture, not what's behind.
                                 .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                                 .drawWithContent {
-                                    drawContent()
-                                    drawImage(mask, blendMode = BlendMode.DstIn) // keep only what the mask keeps
+                                    // (Until the mask is ready, nothing: an uncut picture would flash.)
+                                    if (mask != null) {
+                                        drawContent()
+                                        drawImage(mask, blendMode = BlendMode.DstIn) // keep only what the mask keeps
+                                    }
                                 }
                         } else {
                             Modifier
@@ -166,9 +191,12 @@ fun ShapePicker(
                 ShapeIcon(item, color)
             }
         }
-        // Your shapes (no names: the icon is the shape itself).
-        items(customShapes, key = { it.id }) { item ->
-            ShapeTile(name = null, selected = shape == item, enabled = enabled, onClick = { onChange(item) }) { color ->
+        // Your shapes (no names shown: the icon is the shape itself; TalkBack says "Your shape 2").
+        itemsIndexed(customShapes, key = { _, item -> item.id }) { index, item ->
+            ShapeTile(
+                name = null, selected = shape == item, enabled = enabled, onClick = { onChange(item) },
+                description = stringResource(R.string.shape_yours_number, index + 1)
+            ) { color ->
                 ShapeIcon(item, color)
             }
         }
@@ -223,12 +251,13 @@ fun ShapeIcon(shape: WidgetShape, color: Color, modifier: Modifier = Modifier.fi
     } else {
         // A small mask is plenty for an icon (made once per shape).
         val side = 160
-        val mask = remember(shape) {
+        val mask = rememberInBackground(shape) {
             val w = if (shape.aspect >= 1f) side else (side * shape.aspect).toInt().coerceAtLeast(1)
             val h = if (shape.aspect >= 1f) (side / shape.aspect).toInt().coerceAtLeast(1) else side
             ShapeMask.render(shape, w, h).asImageBitmap()
         }
         Canvas(modifier) {
+            if (mask == null) return@Canvas
             val boxWidth = kotlin.math.min(size.width, size.height * shape.aspect)
             val boxHeight = boxWidth / shape.aspect
             drawImage(
@@ -249,6 +278,7 @@ internal fun ShapeTile(
     selected: Boolean,
     enabled: Boolean,
     onClick: () -> Unit,
+    description: String? = null, // read by TalkBack when the tile shows no name (your shapes)
     icon: @Composable (Color) -> Unit
 ) {
     val haptics = rememberHaptics()
@@ -275,6 +305,7 @@ internal fun ShapeTile(
                 if (!selected) haptics.pick()
                 onClick()
             })
+            .then(if (name == null && description != null) Modifier.semantics { contentDescription = description } else Modifier)
             .padding(vertical = 4.dp)
     ) {
         Box(

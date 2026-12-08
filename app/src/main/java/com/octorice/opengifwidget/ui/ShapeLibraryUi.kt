@@ -92,11 +92,14 @@ fun ShapeLibraryGrid(
         verticalArrangement = Arrangement.spacedBy(6.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
-        for (shape in shapes) {
+        for ((index, shape) in shapes.withIndex()) {
             // Each tile belongs to its shape, not to its place in the grid: after a delete, the shape
             // moving into the gap must not keep the deleted one's drawing.
             key(shape.id) {
-                ShapeTile(name = null, selected = shape == selected, enabled = enabled, onClick = { onPick(shape) }) { color ->
+                ShapeTile(
+                    name = null, selected = shape == selected, enabled = enabled, onClick = { onPick(shape) },
+                    description = stringResource(R.string.shape_yours_number, index + 1)
+                ) { color ->
                     ShapeIcon(shape, color)
                 }
             }

@@ -317,7 +317,7 @@ private fun YourShapes() {
 
     // A shape, bigger, with Delete.
     viewing?.let { shape ->
-        val mask = remember(shape) {
+        val mask = com.octorice.opengifwidget.ui.rememberInBackground(shape) {
             val side = 512
             val w = if (shape.aspect >= 1f) side else (side * shape.aspect).toInt().coerceAtLeast(1)
             val h = if (shape.aspect >= 1f) (side / shape.aspect).toInt().coerceAtLeast(1) else side
@@ -325,7 +325,8 @@ private fun YourShapes() {
         }
         AlertDialog(
             onDismissRequest = { viewing = null },
-            text = { MaskPreview(mask, Modifier.size(220.dp)) },
+            // (Made in the background: an empty space of the same size until it's ready.)
+            text = { if (mask != null) MaskPreview(mask, Modifier.size(220.dp)) else Box(Modifier.size(220.dp)) },
             confirmButton = { TextButton(onClick = { viewing = null }) { Text(stringResource(R.string.shapes_close)) } },
             dismissButton = {
                 TextButton(onClick = {
