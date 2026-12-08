@@ -245,7 +245,9 @@ RemoteViews can't play GIFs directly, so:
   not by the launcher's add flow. Then the button says "Save" even before a picture is picked (Pixel places pinned
   widgets without opening the editor), and closing without saving doesn't hide the widget as a ghost.
 - Videos (`gif/VideoSource`, `config/TrimDialog`): read in place with MediaMetadataRetriever (never copied, 1 GB limit),
-  trim dialog (start + length, max 10 s on every phone, starts at 3 s), frames taken at the FPS cap (max 150 frames, so a
+  trim dialog (one gallery-style timeline, `config/ClipTimeline`: filmstrip of small frames + bracket with start/end
+  handles, time chips above them, drag inside to slide the clip, white playhead fed by `ClipPreview.onPosition`;
+  videos > 45 s get a 30 s zoomed filmstrip + an overview bar to move around; max 10 s on every phone, starts at 3 s), frames taken at the FPS cap (max 150 frames, so a
   10 s clip plays at 15 fps: dropping fps beats blurrier frames, user's choice) -> master frames like GIFs. Android 9+: batch decoding
   with `getFramesAtIndex` (batch size ~48 MB of full-size frames) + parallel WebP saving (~1.8 s for 150 frames); fallback:
   frame-by-time (`OPTION_CLOSEST`, slow) with 2-4 parallel readers. Rotation: compare frame shape to the upright shape and

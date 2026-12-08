@@ -43,7 +43,7 @@ Real devices that can't be emulated: Samsung (One UI), Xiaomi (MIUI/HyperOS), On
 - [ ] Gallery button and Files button both work
 - [ ] Photo rotated with EXIF shows upright; portrait video shows upright
 - [ ] Damaged file: friendly message, no crash. 60 MB picture: "limit is 50 MB" message
-- [ ] Video trim: preview plays the clip; dragging Start/Length shows first/last frame; Cancel during "Taking frames"
+- [ ] Video trim: filmstrip fills in; playhead follows the clip; start handle / sliding the clip shows the first frame, end handle the last; clip stops at 10 s and 0.5 s; video > 45 s: overview bar drag + tap move the clip; Cancel during "Taking frames"
 
 **Screens**
 - [ ] Rotate to landscape on every screen (main, editor, trim dialog, Settings): nothing cut off, scrolls when needed

@@ -201,10 +201,9 @@
     <!-- Videos -->
     <string name="error_unsupported_video">This video couldn\'t be opened. It may be damaged, or your device can\'t play its format.</string>
     <string name="trim_title">Choose a clip</string>
-    <string name="trim_start">Start: %1$s</string>
-    <plurals name="trim_length">
-        <item quantity="one">Length: %1$s s · %2$d frame</item>
-        <item quantity="other">Length: %1$s s · %2$d frames</item>
+    <plurals name="trim_clip_length">
+        <item quantity="one">%1$s s · %2$d frame</item>
+        <item quantity="other">%1$s s · %2$d frames</item>
     </plurals>
     <string name="trim_use">Use this clip</string>
     <string name="trim_cancel">Cancel</string>

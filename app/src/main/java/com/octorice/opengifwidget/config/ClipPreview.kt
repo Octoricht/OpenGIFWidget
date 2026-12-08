@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -38,8 +39,10 @@ fun ClipPreview(
     endMs: Long,
     scrubMs: Long?,
     fallbackFrame: suspend (timeMs: Long) -> Bitmap?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onPosition: (Long?) -> Unit = {} // where the clip is playing now (every frame); null = paused / unknown
 ) {
+    val latestOnPosition by rememberUpdatedState(onPosition)
     var player by remember { mutableStateOf<MediaPlayer?>(null) } // set once ready to play
     var failed by remember { mutableStateOf(false) }
     val latestStart by rememberUpdatedState(startMs)
@@ -101,14 +104,21 @@ fun ClipPreview(
         val ready = player ?: return@LaunchedEffect
         try {
             if (scrubMs != null) {
+                latestOnPosition(null)
                 if (ready.isPlaying) ready.pause()
                 ready.seekTo(scrubMs, MediaPlayer.SEEK_CLOSEST)
             } else {
                 ready.seekTo(latestStart, MediaPlayer.SEEK_CLOSEST)
                 ready.start()
                 while (isActive) {
-                    delay(30)
-                    if (ready.currentPosition >= latestEnd) ready.seekTo(latestStart, MediaPlayer.SEEK_CLOSEST)
+                    withFrameMillis { } // once per screen frame, so the playhead moves smoothly
+                    val position = ready.currentPosition.toLong()
+                    if (position >= latestEnd) {
+                        ready.seekTo(latestStart, MediaPlayer.SEEK_CLOSEST)
+                        latestOnPosition(latestStart)
+                    } else {
+                        latestOnPosition(position.coerceAtLeast(latestStart))
+                    }
                 }
             }
         } catch (e: IllegalStateException) {

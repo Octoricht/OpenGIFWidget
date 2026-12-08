@@ -328,11 +328,11 @@ class GifConfigActivity : ComponentActivity() {
     }
 
     /** The video's frame at [timeMs], small, for the trim dialog's thumbnail (null if none). */
-    private suspend fun videoThumbnail(video: OpenedVideo, timeMs: Long): Bitmap? =
+    private suspend fun videoThumbnail(video: OpenedVideo, timeMs: Long, maxSidePx: Int = 720): Bitmap? =
         withContext(Dispatchers.IO) {
             video.lock.withLock {
                 try {
-                    video.source.frameAt(timeMs, 720)
+                    video.source.frameAt(timeMs, maxSidePx)
                 } catch (e: Exception) {
                     null // A thumbnail is just nice to have.
                 }
@@ -685,7 +685,7 @@ private fun EditorScreen(
     framesDir: (version: Long) -> File,
     prepare: suspend (Uri, (Int, Int) -> Unit) -> StoredGif,
     openVideo: suspend (Uri) -> OpenedVideo,
-    videoThumbnail: suspend (OpenedVideo, Long) -> Bitmap?,
+    videoThumbnail: suspend (OpenedVideo, Long, Int) -> Bitmap?,
     prepareVideo: suspend (OpenedVideo, Long, Long, (Int, Int) -> Unit) -> StoredGif,
     save: suspend (StoredGif, EditorSettings, Boolean, Float, (Int, Int) -> Unit) -> Unit,
     prepareSlides: suspend (List<Uri>, (Int, Int) -> Unit) -> SlideImport,
@@ -1153,7 +1153,7 @@ private fun EditorScreen(
             info = video.source.info,
             fpsCap = fpsCap,
             maxClipMs = remember { DeviceProfile.tier(context).maxClipMs },
-            loadFrame = { timeMs -> videoThumbnail(video, timeMs) },
+            loadFrame = { timeMs, maxSidePx -> videoThumbnail(video, timeMs, maxSidePx) },
             onCancel = {
                 trimming = null
                 // Wait for a thumbnail that may still be loading before closing the video.
