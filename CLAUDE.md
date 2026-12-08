@@ -134,7 +134,7 @@ RemoteViews can't play GIFs directly, so:
     id)` resolves it via `CustomShapes.get` (digits only, cached per id); a missing file = no shape (never crash), and
     `refreshAll` on app open re-cuts such widgets without a shape. The library is listed oldest first.
   - UI: the Shape row = None, built-ins, your shapes (oldest first, no names), then always last the "+" tile
-    ("Add new shape", opens the add flow; the new shape is applied). Settings > "Your shapes": a grid in the same order; tap = bigger preview + Delete. Add flow (`AddShapeDialogs`): Gallery/Files ->
+    ("Add new shape", opens the add flow; the new shape is applied). Settings > "Your shapes": a grid in the same order (each tile wrapped in `key(shape.id)`, or a delete leaves the old picture on the next tile); tap = bigger preview + Delete. Add flow (`AddShapeDialogs`): Gallery/Files ->
     "Making your shape" -> preview (shape in color over a checkerboard) -> "Use this shape" / "Cancel".
     Icons/thumbnails are the shape itself (`ShapeIcon`: outline, or the mask tinted).
   - Guide (`ui/ShapeHelp.kt`, user-reviewed): a "How does this work?" link in the Add new shape dialog and in Settings >
@@ -264,6 +264,8 @@ RemoteViews can't play GIFs directly, so:
   (`WidgetStore.displayName`). Shown on the app's cards; the launcher title stays invisible (Android has no per-widget title).
 - Errors: everything in import/derive goes through `friendlyErrors {}` -> `ImportException(stringRes)`; the UI shows
   `friendlyMessage()`. Half-written frame folders are deleted on failure. Never let a file crash the app.
+  The editor shows errors right under the Gallery / Files buttons (brought into view, not scrolled to the bottom).
+  Slideshow multi-pick names the picture that failed ("cat.jpg wasn't added. ...", "Picture 3" for number names).
 
 ## Decisions for v1 (see git history for what's implemented)
 - Frames: lossy WebP (~80 quality) with transparency, max 512 px longest side; still images: 1080 px, WebP ~90.
@@ -293,6 +295,9 @@ RemoteViews can't play GIFs directly, so:
 - Layouts: main grid `StaggeredGridCells.Adaptive(170.dp)`, editor/Settings max width 640dp, trim dialog scrolls,
   no fixed heights around text. Widget preview: `drawable-nodpi/widget_preview.png` + `layout/widget_preview.xml`.
 - Main screen footer (under the widget cards): "OpenGIFWidget <version> · Get updates", same link as Settings > About.
+  While the footer sits behind the Add widget button, the button shrinks to a round "+" (`footerUnderButton`).
+  The Add widget button is hidden on the empty screen (it has its own two buttons). When the app scrolls to a
+  new card itself, it also shrinks the big title (programmatic scrolls skip the nested-scroll path).
 - Settings > About: "Get updates" opens the GitHub releases page in the browser (just a link; the app keeps NO internet
   permission and never checks for updates itself: user's choice, also what F-Droid/IzzyOnDroid expect).
 - Settings > Reliability explains per-brand battery settings; opens ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS
@@ -318,7 +323,10 @@ RemoteViews can't play GIFs directly, so:
   phones have far less truly free memory). Checked in the editor's save (`checkMemoryLimit`): others + this widget's new
   cost > limit -> `error_home_screen_full`, new frames deleted, old fit info restored. A save that doesn't make the widget
   heavier is always allowed. Saving new frames is also refused below 300 MB free storage. Resizes are never blocked.
-- Testing checklist: TESTING.md.
+- Testing checklist: TESTING.md. Latest test run + fix status: TEST-RESULTS-v1.1.md.
+- Android 8.0/8.1 give the first focusable control focus when a screen opens, and Compose scrolls to it: the editor's
+  content container takes that focus on API < 28. Text that must survive the largest font size: let buttons wrap
+  (FlowRow), use `TextAutoSize` for one-line values, and never make fixed-width labels narrower than their longest word.
 
 ## Rules
 - **Don't add libraries/dependencies without asking first.**

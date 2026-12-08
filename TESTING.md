@@ -35,12 +35,14 @@ Real devices that can't be emulated: Samsung (One UI), Xiaomi (MIUI/HyperOS), On
 - [ ] Custom shapes: transparent PNG (uses its see-through parts), black and white drawing (black = shape), color photo (dark parts = shape), picture with lots of empty border (trimmed), all-white picture / 60 MB / broken file (friendly message)
 - [ ] Custom shapes: add from the editor (Custom) and from Settings; use on a GIF, a video and a still; zoom/Reposition; resize
 - [ ] Custom shapes: delete one used by 2 widgets (both go back to no shape, editor shows None), delete an unused one; restart the app
+- [ ] Custom shapes: with 3+ shapes in Settings > Your shapes, delete the middle one: every tile shows its own shape
 - [ ] Speed 0.25x and 3x; FPS cap 10 vs 30 in Settings changes all widgets right away
 - [ ] Reboot the emulator: every widget comes back and animates
 - [ ] Remove a widget from the home screen: its card disappears and storage drops
 
 **Files**
-- [ ] Gallery button and Files button both work
+- [ ] Gallery button and Files button both work; a Gallery pick gets a friendly name ("GIF" / "Video" / "Picture"), not a number
+- [ ] Slideshow: pick 5 pictures with 1 broken file: the message names the one that wasn't added; errors show under Gallery / Files
 - [ ] Photo rotated with EXIF shows upright; portrait video shows upright
 - [ ] Damaged file: friendly message, no crash. 60 MB picture: "limit is 50 MB" message
 - [ ] Video trim: filmstrip fills in; playhead follows the clip; start handle / sliding the clip shows the first frame, end handle the last; clip stops at 10 s and 0.5 s; video > 45 s: overview bar drag + tap move the clip; Cancel during "Taking frames"
@@ -48,12 +50,18 @@ Real devices that can't be emulated: Samsung (One UI), Xiaomi (MIUI/HyperOS), On
 **Screens**
 - [ ] Rotate to landscape on every screen (main, editor, trim dialog, Settings): nothing cut off, scrolls when needed
 - [ ] Dark and light theme (system setting): everything readable
-- [ ] Largest font size (Settings > Display > Font size): buttons and progress text not cut off
+- [ ] Largest font size (Settings > Display > Font size): buttons and progress text not cut off; "Got it" on the resize tip,
+  shape names, When tapped buttons and the health header numbers stay whole
+- [ ] Phone language Japanese (or Chinese/Korean): "1 widget" / "1 frame", never "1 widgets"
+- [ ] Main screen with 1 widget: the Get updates footer is never hidden behind Add widget; adding a widget far down
+  scrolls to it and shrinks the big title; empty screen shows only its own two add buttons
+- [ ] Light theme, new slideshow (transparent): "Your widget will show here" is readable
 - [ ] Right-to-left: Developer options > "Force RTL layout direction": layout mirrors, back arrow points right
 - [ ] Edge-to-edge: nothing hidden under the status bar, navigation bar or camera cutout
 
 ## Extra per device
-- **API 26**: add a JPEG photo taken in portrait (EXIF rotation via the old decoder); add a video (slow path, progress + Cancel)
+- **API 26**: add a JPEG photo taken in portrait (EXIF rotation via the old decoder); add a video (slow path, progress + Cancel);
+  New widget / New slideshow open at the top (not scrolled down to "Rounded corners")
 - **API 30**: widget corners (rounded by our own background, not clipped by the system)
 - **API 34 + Nova Launcher**: add, resize, reconfigure (long-press > widget options), remove
 - **Tablet**: main screen shows 3-4 columns; editor content stays centered and not stretched
