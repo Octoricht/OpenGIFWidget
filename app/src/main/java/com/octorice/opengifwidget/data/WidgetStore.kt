@@ -3,6 +3,7 @@ package com.octorice.opengifwidget.data
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import com.octorice.opengifwidget.R
 import com.octorice.opengifwidget.gif.FrameSet
 import com.octorice.opengifwidget.shape.Shapes
 import com.octorice.opengifwidget.shape.WidgetShape
@@ -374,12 +375,32 @@ object WidgetStore {
     }
 
     /** The widget's name: the one you chose, or else the picked file's name. */
-    fun displayName(context: Context, appWidgetId: Int, gif: StoredGif?): String =
-        getName(context, appWidgetId) ?: gif?.let { defaultName(it.name) }.orEmpty()
+    fun displayName(context: Context, appWidgetId: Int, gif: StoredGif?): String {
+        // Widgets saved before v1.1 stored a photo picker number ("56") as their name: show the friendly one.
+        val chosen = getName(context, appWidgetId)
+            ?.takeUnless { gif != null && isNumberName(gif.name) && it == baseName(gif.name) }
+        return chosen ?: gif?.let { defaultName(context, it.name) }.orEmpty()
+    }
 
-    /** A file's name without its extension: "cat dance.gif" -> "cat dance". */
-    fun defaultName(fileName: String): String =
-        fileName.substringBeforeLast('.').ifBlank { fileName }
+    /**
+     * A file's name without its extension: "cat dance.gif" -> "cat dance". The photo picker hands
+     * out numbers as names ("56.mp4", "1000000039.jpg"): those become "GIF", "Video" or "Picture".
+     */
+    fun defaultName(context: Context, fileName: String): String {
+        if (!isNumberName(fileName)) return baseName(fileName)
+        val kind = when (fileName.substringAfterLast('.', "").lowercase()) {
+            "gif" -> R.string.default_name_gif
+            in VIDEO_EXTENSIONS -> R.string.default_name_video
+            else -> R.string.default_name_picture
+        }
+        return context.getString(kind)
+    }
+
+    private fun baseName(fileName: String): String = fileName.substringBeforeLast('.').ifBlank { fileName }
+
+    private fun isNumberName(fileName: String): Boolean = baseName(fileName).all { it.isDigit() }
+
+    private val VIDEO_EXTENSIONS = setOf("mp4", "m4v", "3gp", "3g2", "webm", "mkv", "mov", "avi", "ts")
 
     /**
      * "Removed from the list" in the app. Used for leftovers: widgets the launcher still keeps

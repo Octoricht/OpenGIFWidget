@@ -297,6 +297,8 @@ fun AddShapeDialogs(
         )
         is AddStep.Failed -> AlertDialog(
             onDismissRequest = ::close,
+            // A title, like the other steps: with the message alone the dialog looked half empty.
+            title = { Text(stringResource(R.string.shapes_failed_title)) },
             text = { Text(current.message) },
             confirmButton = { TextButton(onClick = ::close) { Text(stringResource(R.string.shapes_close)) } }
         )

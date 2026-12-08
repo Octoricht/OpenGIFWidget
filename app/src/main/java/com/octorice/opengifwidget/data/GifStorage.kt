@@ -184,6 +184,9 @@ object GifStorage {
         return read == 6 && String(header, Charsets.US_ASCII).startsWith("GIF8")
     }
 
+    /** The file's name as the picker reports it ("Picture" if it doesn't say). */
+    fun fileName(context: Context, uri: Uri): String = nameAndSize(context, uri).first
+
     /** The file's name and size, as the picker reports them (the size may be unknown). */
     private fun nameAndSize(context: Context, uri: Uri): Pair<String, Long?> {
         var name = "Picture"

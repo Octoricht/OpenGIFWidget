@@ -74,7 +74,7 @@ import com.octorice.opengifwidget.ui.rememberShapeLibrary
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.res.pluralStringResource
+import com.octorice.opengifwidget.ui.pluralStringResource
 import android.widget.Toast
 import com.octorice.opengifwidget.widget.GifWidgetProvider
 import kotlinx.coroutines.Dispatchers

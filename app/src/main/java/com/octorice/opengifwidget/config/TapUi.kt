@@ -1,5 +1,8 @@
 package com.octorice.opengifwidget.config
 
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.text.TextAutoSize
 import com.octorice.opengifwidget.ui.rememberHaptics
 import android.content.ComponentName
 import androidx.compose.animation.AnimatedVisibility
@@ -96,7 +99,12 @@ internal fun TapSection(
                     }
                 }
             ) {
-                Text(stringResource(choice.label()), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val style = LocalTextStyle.current
+                Text(
+                    stringResource(choice.label()), maxLines = 1, softWrap = false,
+                    // Very big text sizes: smaller letters rather than "Nothi...".
+                    autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = style.fontSize)
+                )
             }
         }
     }

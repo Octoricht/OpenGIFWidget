@@ -32,7 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.pluralStringResource
+import com.octorice.opengifwidget.ui.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -82,81 +82,90 @@ fun TrimDialog(
 
     Dialog(onDismissRequest = onCancel) {
         Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                // Scrolls when the screen is short (e.g. a phone in landscape).
-                modifier = Modifier
-                    .verticalScroll(rememberScrollState())
-                    .padding(24.dp)
-            ) {
-                Text(stringResource(R.string.trim_title), style = MaterialTheme.typography.headlineSmall)
-
-                Box(
-                    contentAlignment = Alignment.Center,
+            Column(Modifier.padding(vertical = 24.dp)) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    // Only this part scrolls when the screen is short (e.g. landscape): the buttons
+                    // under it always stay in view.
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 280.dp)
-                        .aspectRatio(info.width / info.height.toFloat(), matchHeightConstraintsFirst = info.height > info.width)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(Color.Black)
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 24.dp)
                 ) {
-                    ClipPreview(
-                        uri = uri,
-                        startMs = startMs,
-                        endMs = endMs,
-                        scrubMs = scrubMs,
-                        fallbackFrame = { timeMs -> loadFrame(timeMs, 720) },
-                        modifier = Modifier.fillMaxSize(),
-                        onPosition = { playheadMs = it }
-                    )
-                    // While dragging, say which end of the clip this frame is.
-                    dragging?.let { which ->
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = Color.Black.copy(alpha = 0.6f),
-                            contentColor = Color.White,
-                            modifier = Modifier
-                                .align(Alignment.TopStart)
-                                .padding(8.dp)
-                        ) {
-                            Text(
-                                stringResource(if (which == TrimDrag.END) R.string.trim_last_frame else R.string.trim_first_frame),
-                                style = MaterialTheme.typography.labelMedium,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                            )
+                    Text(stringResource(R.string.trim_title), style = MaterialTheme.typography.headlineSmall)
+
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 280.dp)
+                            .aspectRatio(info.width / info.height.toFloat(), matchHeightConstraintsFirst = info.height > info.width)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color.Black)
+                    ) {
+                        ClipPreview(
+                            uri = uri,
+                            startMs = startMs,
+                            endMs = endMs,
+                            scrubMs = scrubMs,
+                            fallbackFrame = { timeMs -> loadFrame(timeMs, 720) },
+                            modifier = Modifier.fillMaxSize(),
+                            onPosition = { playheadMs = it }
+                        )
+                        // While dragging, say which end of the clip this frame is.
+                        dragging?.let { which ->
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = Color.Black.copy(alpha = 0.6f),
+                                contentColor = Color.White,
+                                modifier = Modifier
+                                    .align(Alignment.TopStart)
+                                    .padding(8.dp)
+                            ) {
+                                Text(
+                                    stringResource(if (which == TrimDrag.END) R.string.trim_last_frame else R.string.trim_first_frame),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
                         }
                     }
+
+                    ClipTimeline(
+                        durationMs = duration,
+                        startMs = startMs,
+                        endMs = endMs,
+                        minLengthMs = minLength,
+                        maxLengthMs = maxLength,
+                        playheadMs = if (dragging == null) playheadMs else null,
+                        fps = fpsCap,
+                        loadThumbnail = loadFrame,
+                        onChange = { newStart, newEnd, drag ->
+                            startMs = newStart
+                            endMs = newEnd
+                            dragging = drag
+                        },
+                        onDragEnd = { dragging = null }, // let go: play the clip again
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+
+                    val lengthMs = endMs - startMs
+                    val frames = VideoSource.frameCount(lengthMs, fpsCap)
+                    Text(
+                        pluralStringResource(R.plurals.trim_clip_length, frames, formatSeconds(lengthMs), frames),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
 
-                ClipTimeline(
-                    durationMs = duration,
-                    startMs = startMs,
-                    endMs = endMs,
-                    minLengthMs = minLength,
-                    maxLengthMs = maxLength,
-                    playheadMs = if (dragging == null) playheadMs else null,
-                    fps = fpsCap,
-                    loadThumbnail = loadFrame,
-                    onChange = { newStart, newEnd, drag ->
-                        startMs = newStart
-                        endMs = newEnd
-                        dragging = drag
-                    },
-                    onDragEnd = { dragging = null }, // let go: play the clip again
-                    modifier = Modifier.padding(top = 4.dp)
-                )
-
-                val lengthMs = endMs - startMs
-                val frames = VideoSource.frameCount(lengthMs, fpsCap)
-                Text(
-                    pluralStringResource(R.plurals.trim_clip_length, frames, formatSeconds(lengthMs), frames),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    horizontalArrangement = Arrangement.End,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 24.dp, end = 24.dp, top = 12.dp)
+                ) {
                     TextButton(onClick = onCancel) { Text(stringResource(R.string.trim_cancel)) }
                     Button(onClick = {
                         haptics.confirm()

@@ -1,5 +1,6 @@
 package com.octorice.opengifwidget.ui
 
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -253,10 +254,22 @@ internal fun ShapeTile(
     val haptics = rememberHaptics()
     val colors = MaterialTheme.colorScheme
     val tileShape = RoundedCornerShape(14.dp)
+    // 64dp, or wider when the phone's text size makes one word of the name longer than that
+    // ("Circl / e" at the largest size). Names may still wrap between words ("Chonky / star").
+    val labelStyle = MaterialTheme.typography.labelMedium
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val tileWidth = remember(name, labelStyle, density) {
+        var longestWord = 0
+        for (word in name.orEmpty().split(' ')) {
+            longestWord = maxOf(longestWord, measurer.measure(word, labelStyle).size.width)
+        }
+        maxOf(64.dp, with(density) { longestWord.toDp() } + 4.dp)
+    }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
-            .width(64.dp)
+            .width(tileWidth)
             .clip(RoundedCornerShape(16.dp))
             .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = {
                 if (!selected) haptics.pick()
@@ -283,7 +296,7 @@ internal fun ShapeTile(
         Spacer(Modifier.height(4.dp))
         Text(
             name,
-            style = MaterialTheme.typography.labelMedium,
+            style = labelStyle,
             color = if (selected) colors.primary else colors.onSurfaceVariant,
             textAlign = TextAlign.Center,
             maxLines = 2 // longer names ("Chonky star") wrap instead of being cut off

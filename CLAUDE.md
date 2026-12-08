@@ -275,7 +275,10 @@ RemoteViews can't play GIFs directly, so:
 - Videos: MediaMetadataRetriever only (no FFmpeg, no audio), extracted at the FPS cap, max 10 s (150 frames max, so never below 15 fps).
 - Input size limits per file: 50 MB (50,000,000 bytes, as Android displays sizes) for images/GIFs, 1 GB for videos.
 - Fully offline: no INTERNET permission, no analytics, no tracking. Media only via photo picker / SAF, no storage permissions.
-- All user-facing text in `strings.xml`.
+- All user-facing text in `strings.xml`. Plurals: ALWAYS `ui/pluralStringResource` (English plural rules), never
+  Compose's own: on Japanese/Chinese/Korean phones that one always picks "other" ("1 widgets").
+- Photo picker files are named with numbers ("56.mp4"): `WidgetStore.defaultName` turns digit-only names into
+  "GIF" / "Video" / "Picture" (also for old widgets whose saved name is that number).
 
 ## Release / compatibility (Milestone 7)
 - compileSdk/targetSdk 37 (Android 17, latest stable), minSdk 26. All 4 ABIs, no abiFilters; native libs are 16 KB aligned.

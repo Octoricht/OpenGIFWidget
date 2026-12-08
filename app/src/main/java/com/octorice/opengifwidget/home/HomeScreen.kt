@@ -1,5 +1,6 @@
 package com.octorice.opengifwidget.home
 
+import androidx.compose.foundation.layout.FlowRow
 import com.octorice.opengifwidget.ui.rememberHaptics
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.input.pointer.pointerInput
@@ -65,6 +66,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.runtime.DisposableEffect
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.provider.Settings
@@ -86,7 +90,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
+import com.octorice.opengifwidget.ui.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -144,6 +148,9 @@ fun HomeScreen(
     var toRemove by remember { mutableStateOf<WidgetSummary?>(null) } // long-pressed card
     var showHealth by remember { mutableStateOf(false) } // the panel behind the header
     var addMenuOpen by remember { mutableStateOf(false) } // "Add widget" split into its two choices
+    // The list's footer ("Get updates") sits right where the Add widget button is: the button
+    // then shrinks to its round "+" so the link can be read and tapped.
+    var footerUnderButton by remember { mutableStateOf(false) }
     var highlightId by remember { mutableStateOf<Int?>(null) } // new card that glows once
     // "Make it any size" tip: shown above the cards until "Got it" is tapped once.
     var resizeTipDone by remember { mutableStateOf(AppSettings.isResizeTipDone(context)) }
@@ -209,8 +216,10 @@ fun HomeScreen(
             }
         },
         floatingActionButton = {
-            AddWidgetButton(
+            // With no widgets yet, the empty screen has its own two big buttons: just one way to add.
+            if (!widgets.isNullOrEmpty()) AddWidgetButton(
                 open = addMenuOpen,
+                compact = footerUnderButton,
                 onOpen = { addMenuOpen = true },
                 onPick = onAddWidget
             )
@@ -245,7 +254,8 @@ fun HomeScreen(
                     onResizeTipDone = {
                         AppSettings.setResizeTipDone(context)
                         resizeTipDone = true
-                    }
+                    },
+                    onFooterUnderButton = { footerUnderButton = it }
                 )
             }
         }
@@ -352,7 +362,8 @@ private fun ResizeTipCard(onHow: () -> Unit, onGotIt: () -> Unit, modifier: Modi
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSecondaryContainer
                 )
-                Row(Modifier.align(Alignment.End)) {
+                // Side by side, or one under the other with very big text (never squeezed letter by letter).
+                FlowRow(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
                     androidx.compose.material3.TextButton(onClick = onHow) { Text(stringResource(R.string.resize_tip_how)) }
                     androidx.compose.material3.TextButton(onClick = onGotIt) { Text(stringResource(R.string.resize_tip_got_it)) }
                 }
@@ -417,10 +428,15 @@ private fun WidgetGrid(
     onHighlightDone: () -> Unit,
     showResizeTip: Boolean,
     onResizeTipHow: () -> Unit,
-    onResizeTipDone: () -> Unit
+    onResizeTipDone: () -> Unit,
+    onFooterUnderButton: (Boolean) -> Unit
 ) {
     val context = LocalContext.current
     val gridState = rememberLazyStaggeredGridState()
+    // Where the list ends on screen, to tell when the footer is behind the Add widget button
+    // (the button's top is 16 + 56 dp above the list's bottom).
+    var gridBottom by remember { mutableStateOf(0f) }
+    val buttonZone = with(LocalDensity.current) { 72.dp.toPx() }
     // Scroll the new card into view (the health header is item 0, so cards start at 1).
     LaunchedEffect(highlightId) {
         val index = widgets.indexOfFirst { it.appWidgetId == highlightId }
@@ -438,7 +454,9 @@ private fun WidgetGrid(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalItemSpacing = 12.dp,
         state = gridState,
-        modifier = Modifier.fillMaxSize()
+        modifier = Modifier
+            .fillMaxSize()
+            .onGloballyPositioned { gridBottom = it.boundsInRoot().bottom }
     ) {
         item(span = StaggeredGridItemSpan.FullLine) {
             HealthHeader(
@@ -484,7 +502,15 @@ private fun WidgetGrid(
         item(span = StaggeredGridItemSpan.FullLine) {
             val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
             val updatesUrl = stringResource(R.string.about_updates_url)
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            DisposableEffect(Unit) { onDispose { onFooterUnderButton(false) } } // scrolled out of the list
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .onGloballyPositioned {
+                        onFooterUnderButton(it.boundsInRoot().bottom > gridBottom - buttonZone)
+                    },
+                contentAlignment = Alignment.Center
+            ) {
                 androidx.compose.material3.TextButton(onClick = {
                     try {
                         uriHandler.openUri(updatesUrl)
@@ -877,7 +903,7 @@ private fun EmptyState(onAddWidget: (slideshow: Boolean) -> Unit) {
  * two widgets the launcher's widget list offers). Picking one asks the launcher to place it.
  */
 @Composable
-private fun AddWidgetButton(open: Boolean, onOpen: () -> Unit, onPick: (slideshow: Boolean) -> Unit) {
+private fun AddWidgetButton(open: Boolean, compact: Boolean, onOpen: () -> Unit, onPick: (slideshow: Boolean) -> Unit) {
     val haptics = rememberHaptics()
     AnimatedContent(
         targetState = open,
@@ -893,8 +919,9 @@ private fun AddWidgetButton(open: Boolean, onOpen: () -> Unit, onPick: (slidesho
         if (!isOpen) {
             ExtendedFloatingActionButton(
                 onClick = { haptics.press(); onOpen() },
-                icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
-                text = { Text(stringResource(R.string.home_add_widget)) }
+                icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = if (compact) stringResource(R.string.home_add_widget) else null) },
+                text = { Text(stringResource(R.string.home_add_widget)) },
+                expanded = !compact // just the "+" while the footer link is behind it
             )
         } else {
             // "Normal widget" on the right, where the thumb (and the "Add widget" button) already is.

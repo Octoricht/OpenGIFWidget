@@ -1,9 +1,13 @@
 package com.octorice.opengifwidget.config
 
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.relocation.BringIntoViewRequester
 import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.content.Context
 import android.text.format.Formatter
@@ -86,6 +90,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.asImageBitmap
@@ -94,7 +101,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
+import com.octorice.opengifwidget.ui.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -262,6 +269,15 @@ class GifConfigActivity : ComponentActivity() {
         )
 
         enableEdgeToEdge()
+        // Android 8.0/8.1 give a new screen's first focusable thing the focus, even on touch, and
+        // Compose then scrolls the editor down to it (it opened at "Rounded corners"). Let the
+        // empty page container take that first focus instead; Android 9+ no longer does this.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
+            findViewById<android.view.ViewGroup>(android.R.id.content).apply {
+                isFocusableInTouchMode = true
+                descendantFocusability = android.view.ViewGroup.FOCUS_BEFORE_DESCENDANTS
+            }
+        }
         setContent {
             OpenGIFWidgetTheme {
                 EditorScreen(
@@ -408,6 +424,8 @@ class GifConfigActivity : ComponentActivity() {
             val copy = GifStorage.importCopyFile(context, appWidgetId)
             val slides = mutableListOf<Slide>()
             var error: IOException? = null
+            var failedName: String? = null
+            var failedCount = 0
             onProgress(0, uris.size)
             for ((index, uri) in uris.withIndex()) {
                 val version = GifStorage.newVersion()
@@ -422,13 +440,23 @@ class GifConfigActivity : ComponentActivity() {
                         slides += Slide(master, imported.name, imported.sizeBytes)
                     }
                 } catch (e: IOException) {
-                    if (error == null) error = e
+                    if (error == null) {
+                        error = e
+                        // Say which one: its file name, or "Picture 3" when the photo picker only gives a number.
+                        val fileName = GifStorage.fileName(context, uri)
+                        failedName = if (fileName.substringBeforeLast('.').all { it.isDigit() }) {
+                            context.getString(R.string.slide_number_name, index + 1)
+                        } else {
+                            fileName
+                        }
+                    }
+                    failedCount++
                 } finally {
                     copy.delete()
                 }
                 onProgress(index + 1, uris.size)
             }
-            SlideImport(slides, error)
+            SlideImport(slides, error, failedName, failedCount)
         }
 
     /**
@@ -555,7 +583,7 @@ class GifConfigActivity : ComponentActivity() {
         WidgetStore.saveBackground(context, appWidgetId, settings.background)
         WidgetStore.saveSpeed(context, appWidgetId, settings.speed)
         // An empty name falls back to the file's name.
-        WidgetStore.saveName(context, appWidgetId, settings.name.trim().ifEmpty { WidgetStore.defaultName(gif.name) })
+        WidgetStore.saveName(context, appWidgetId, settings.name.trim().ifEmpty { WidgetStore.defaultName(context, gif.name) })
         WidgetTaps.save(context, appWidgetId, settings.tap)
         WidgetStore.setHidden(context, appWidgetId, false) // set up again: show it in the app's list
         GifStorage.deleteFramesExcept(context, appWidgetId, setOf(master.version, frames.version))
@@ -655,7 +683,12 @@ private data class SlideshowPlayback(
 )
 
 /** Pictures added to a slideshow, and the first problem (if some couldn't be read). */
-private class SlideImport(val slides: List<Slide>, val error: IOException?)
+private class SlideImport(
+    val slides: List<Slide>,
+    val error: IOException?, // the first problem
+    val failedName: String? = null, // which picture had it
+    val failedCount: Int = 0 // how many pictures couldn't be added
+)
 
 /** Long enough for a real name, short enough to show on a card. */
 private const val MAX_NAME_LENGTH = 40
@@ -750,11 +783,14 @@ private fun EditorScreen(
     var error by remember { mutableStateOf<String?>(null) }
     val haptics = rememberHaptics()
     val scrollState = rememberScrollState()
-    // Errors are shown at the bottom of the page: a short buzz, and scroll there so they're never missed.
+    // Errors are shown right under the pick buttons (so trying another file is one tap away):
+    // a short buzz, and scroll just enough to show them, so they're never missed.
+    val errorInView = remember { BringIntoViewRequester() }
     LaunchedEffect(error) {
         if (error != null) {
             haptics.reject()
-            scrollState.animateScrollTo(scrollState.maxValue)
+            withFrameNanos { } // wait until the message is on the page
+            errorInView.bringIntoView()
         }
     }
     var trimming by remember { mutableStateOf<OpenedVideo?>(null) } // video waiting for its clip
@@ -929,7 +965,7 @@ private fun EditorScreen(
         repositioning = false
         cropCenter = Offset(0.5f, 0.5f)
         customZoom = null // a new picture starts from the Fit / Fill preset
-        if (!nameEdited) name = WidgetStore.defaultName(newGif.name)
+        if (!nameEdited) name = WidgetStore.defaultName(context, newGif.name)
     }
 
     fun onVideoPicked(uri: Uri) {
@@ -999,7 +1035,14 @@ private fun EditorScreen(
                 val result = prepareSlides(wanted) { done, total -> busy = Busy.Preparing(done, total) }
                 slides = slides + result.slides
                 result.slides.firstOrNull()?.let { selectedSlideId = it.id } // show the first new one
-                error = result.error?.friendlyMessage(context) ?: if (uris.size > room) tooManyMessage else null
+                error = result.error?.let { e ->
+                    val message = e.friendlyMessage(context)
+                    when {
+                        wanted.size == 1 -> message // only one picked: it's clear which
+                        result.failedCount == 1 -> context.getString(R.string.error_slide_skipped, result.failedName, message)
+                        else -> context.getString(R.string.error_slides_skipped, result.failedName, result.failedCount - 1, message)
+                    }
+                } ?: if (uris.size > room) tooManyMessage else null
             } finally {
                 busy = null
             }
@@ -1295,8 +1338,8 @@ private fun EditorScreen(
                                 )
                                 else -> pluralStringResource(
                                     R.plurals.editor_info_frames,
-                                    master.sourceFrameCount,
-                                    shownGif.name, master.sourceFrameCount,
+                                    master.frameCount,
+                                    shownGif.name, master.frameCount,
                                     Formatter.formatShortFileSize(context, shownGif.sizeBytes)
                                 )
                             },
@@ -1315,7 +1358,7 @@ private fun EditorScreen(
                                     nameEdited = true
                                 },
                                 label = { Text(stringResource(R.string.editor_name)) },
-                                placeholder = { Text(WidgetStore.defaultName(shownGif.name)) },
+                                placeholder = { Text(WidgetStore.defaultName(context, shownGif.name)) },
                                 singleLine = true,
                                 enabled = busy == null,
                                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
@@ -1359,6 +1402,17 @@ private fun EditorScreen(
                             }
                         }
                     }
+                    }
+
+                    error?.let {
+                        Text(
+                            it,
+                            color = MaterialTheme.colorScheme.error,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .padding(top = 12.dp)
+                                .bringIntoViewRequester(errorInView)
+                        )
                     }
 
                     Spacer(Modifier.height(CARD_GAP))
@@ -1545,10 +1599,6 @@ private fun EditorScreen(
                     )
                     }
 
-                    error?.let {
-                        Spacer(Modifier.height(16.dp))
-                        Text(it, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
-                    }
                     Spacer(Modifier.height(16.dp))
                 }
             }
@@ -1680,14 +1730,21 @@ private fun Preview(
                                 if (hasImage && image != null) {
                                     FrameImage(image, scaleMode, cropCenter, Modifier.fillMaxSize().spinning(spinMs), zoom = zoom)
                                 } else {
+                                    // Light or dark text, whichever shows on the background as it really looks
+                                    // (a transparent one shows the page under it: white in light mode).
+                                    val behind = background.toComposeColor().compositeOver(MaterialTheme.colorScheme.surface)
+                                    val ink = (if (behind.luminance() > 0.4f) Color.Black else Color.White).copy(alpha = 0.7f)
                                     Column(
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                         verticalArrangement = Arrangement.Center,
-                                        modifier = Modifier.fillMaxSize()
+                                        modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp)
                                     ) {
-                                        Image(painterResource(R.drawable.widget_placeholder), null, Modifier.size(56.dp))
+                                        Image(
+                                            painterResource(R.drawable.widget_placeholder), null, Modifier.size(56.dp),
+                                            colorFilter = ColorFilter.tint(ink)
+                                        )
                                         Spacer(Modifier.height(8.dp))
-                                        Text(stringResource(R.string.editor_preview_empty), color = Color.White.copy(alpha = 0.7f))
+                                        Text(stringResource(R.string.editor_preview_empty), color = ink, textAlign = TextAlign.Center)
                                     }
                                 }
                             }

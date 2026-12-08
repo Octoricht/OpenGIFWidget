@@ -1,5 +1,7 @@
 package com.octorice.opengifwidget.home
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.text.TextAutoSize
 import android.text.format.Formatter
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
@@ -26,7 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
+import com.octorice.opengifwidget.ui.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -97,7 +99,12 @@ fun HealthHeader(widgetCount: Int, storageBytes: Long, health: Health?, onClick:
 @Composable
 private fun Stat(value: String, label: String, modifier: Modifier = Modifier) {
     Column(modifier) {
-        Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+        val style = MaterialTheme.typography.headlineSmall
+        Text(
+            value, style = style, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false,
+            // Very big text sizes: shrink to fit the column rather than splitting "1.1 MB" over two lines.
+            autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = style.fontSize)
+        )
         Text(label, style = MaterialTheme.typography.labelLarge, color = LocalContentColor.current.copy(alpha = 0.8f))
     }
 }

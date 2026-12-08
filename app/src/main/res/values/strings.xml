@@ -2,10 +2,10 @@
     <string name="app_name">OpenGIFWidget</string>
     <!-- Invisible (zero-width space) so the launcher shows no title under the widgets. -->
     <string name="widget_name">\u200B</string>
-    <string name="widget_description">Shows a picture, GIF or video on your home screen. Resize it any way you like</string>
+    <string name="widget_description">Shows a picture, GIF or video on your home screen. Resize it any way you like.</string>
     <string name="widget_image_description">Widget picture</string>
     <string name="widget_tap_to_choose">Tap to choose a picture</string>
-    <string name="slideshow_widget_description">A slideshow of up to 20 pictures on your home screen. Resize it any way you like</string>
+    <string name="slideshow_widget_description">An OpenGIFWidget slideshow: up to 20 pictures on your home screen. Resize it any way you like.</string>
     <string name="widget_tap_to_choose_slideshow">Tap to choose pictures</string>
     <string name="widget_tap_to_repick">Tap and pick this file again</string>
 
@@ -103,6 +103,14 @@
 
     <!-- Slideshow editor -->
     <string name="slideshow_default_name">Slideshow</string>
+    <!-- Widget names when the photo picker only gives a number as the file name ("56.mp4"). -->
+    <string name="default_name_gif">GIF</string>
+    <string name="default_name_video">Video</string>
+    <string name="default_name_picture">Picture</string>
+    <!-- Slideshow: several pictures picked, some couldn't be added. %1$s = file name or "Picture 3". -->
+    <string name="slide_number_name">Picture %1$d</string>
+    <string name="error_slide_skipped">%1$s wasn\'t added. %2$s</string>
+    <string name="error_slides_skipped">%1$s and %2$d more weren\'t added. %3$s</string>
     <string name="slideshow_empty">No pictures yet. Pick at least %1$d.</string>
     <string name="slideshow_need_more">Add at least one more picture: a slideshow needs %1$d or more.</string>
     <string name="slideshow_count">%1$d of %2$d pictures</string>
@@ -315,6 +323,7 @@
     <string name="shapes_use">Use this shape</string>
     <string name="shapes_cancel">Cancel</string>
     <string name="shapes_close">Close</string>
+    <string name="shapes_failed_title">Couldn\'t make a shape</string>
     <string name="shapes_delete">Delete</string>
     <string name="shapes_back">Back</string>
     <string name="shapes_delete_title">Delete this shape?</string>
