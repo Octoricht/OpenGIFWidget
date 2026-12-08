@@ -7,6 +7,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
@@ -255,7 +256,17 @@ fun HomeScreen(
                         AppSettings.setResizeTipDone(context)
                         resizeTipDone = true
                     },
-                    onFooterUnderButton = { footerUnderButton = it }
+                    onFooterUnderButton = { footerUnderButton = it },
+                    // The app's own scroll (to a new card) doesn't go through the finger-scroll path that
+                    // shrinks the big title, so shrink it here, the same way a swipe would.
+                    onAutoScroll = {
+                        val bar = scrollBehavior.state
+                        if (bar.heightOffset > bar.heightOffsetLimit) {
+                            animate(bar.heightOffset, bar.heightOffsetLimit, animationSpec = tween(300)) { value, _ ->
+                                bar.heightOffset = value
+                            }
+                        }
+                    }
                 )
             }
         }
@@ -429,7 +440,8 @@ private fun WidgetGrid(
     showResizeTip: Boolean,
     onResizeTipHow: () -> Unit,
     onResizeTipDone: () -> Unit,
-    onFooterUnderButton: (Boolean) -> Unit
+    onFooterUnderButton: (Boolean) -> Unit,
+    onAutoScroll: suspend () -> Unit
 ) {
     val context = LocalContext.current
     val gridState = rememberLazyStaggeredGridState()
@@ -441,7 +453,11 @@ private fun WidgetGrid(
     LaunchedEffect(highlightId) {
         val index = widgets.indexOfFirst { it.appWidgetId == highlightId }
         // (+1 more while the resize tip sits above the cards.)
-        if (highlightId != null && index >= 0) gridState.animateScrollToItem(index + 1 + (if (showResizeTip) 1 else 0))
+        if (highlightId != null && index >= 0) {
+            gridState.animateScrollToItem(index + 1 + (if (showResizeTip) 1 else 0))
+            // Only when the list really moved away from the top (like a swipe would have).
+            if (gridState.canScrollBackward) onAutoScroll()
+        }
     }
     // Big screens (tablets: the shorter side is at least 600dp) get much bigger cards.
     val window = LocalWindowInfo.current.containerSize
