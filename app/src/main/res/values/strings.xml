@@ -387,4 +387,27 @@
     <string name="resize_tip_text">Touch and hold your widget on the home screen, then drag its edges.</string>
     <string name="resize_tip_how">Show me how</string>
     <string name="resize_tip_got_it">Got it</string>
+
+    <!-- What's new (shown once after updating) -->
+    <string name="whats_new_header">What\'s new in %1$s</string>
+    <string name="whats_new_shapes_title">Shapes</string>
+    <string name="whats_new_shapes_text">Cut your widget into a heart, a star, a moon and more.</string>
+    <string name="whats_new_custom_title">Your own shapes</string>
+    <string name="whats_new_custom_text">Any black-and-white picture becomes a cutter.</string>
+    <string name="whats_new_cd_title">A spinning CD</string>
+    <string name="whats_new_cd_text">Your GIF on a shiny disc that turns.</string>
+    <string name="whats_new_slideshow_title">New widget: Slideshows</string>
+    <string name="whats_new_slideshow_text">Up to 20 of your pictures taking turns, with a fade or a slide.</string>
+    <string name="whats_new_tap_title">Tap to open an app</string>
+    <string name="whats_new_tap_text">Choose what a tap on your widget does.</string>
+    <string name="whats_new_more_text">Plus lots of bug fixes and small improvements.</string>
+    <string name="whats_new_more_zoom">Zoom in and move your picture</string>
+    <string name="whats_new_more_video">Videos can now be up to 10 seconds</string>
+    <string name="whats_new_more_edges">Pixel and halftone edges for shapes</string>
+    <string name="whats_new_more_trim">Easier video trimming, with a timeline like your gallery\'s</string>
+    <string name="whats_new_more_smoother">A smoother app: new icons, a pinned preview, little vibrations when you tap</string>
+    <string name="whats_new_more_resize">Help for resizing your widget</string>
+    <string name="whats_new_next">Next</string>
+    <string name="whats_new_done">Done</string>
+    <string name="about_whats_new">What\'s new in %1$s</string>
 </resources>

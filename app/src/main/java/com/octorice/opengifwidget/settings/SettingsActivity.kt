@@ -102,6 +102,7 @@ private fun SettingsScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val uriHandler = LocalUriHandler.current
     var fpsCap by remember { mutableIntStateOf(AppSettings.getFpsCap(context)) }
+    var showWhatsNew by remember { mutableStateOf(false) }
     val maxFpsCap = remember { AppSettings.maxFpsCap(context) }
 
     Scaffold(
@@ -194,6 +195,9 @@ private fun SettingsScreen(onBack: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                TextButton(onClick = { showWhatsNew = true }) {
+                    Text(stringResource(R.string.about_whats_new, BuildConfig.VERSION_NAME))
+                }
                 Text(
                     stringResource(R.string.about_description),
                     style = MaterialTheme.typography.bodyMedium,
@@ -253,6 +257,7 @@ private fun SettingsScreen(onBack: () -> Unit) {
             )
         }
     }
+    if (showWhatsNew) com.octorice.opengifwidget.ui.WhatsNewSheet(onClose = { showWhatsNew = false })
 }
 
 /**

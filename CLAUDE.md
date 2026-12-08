@@ -298,6 +298,28 @@ RemoteViews can't play GIFs directly, so:
   While the footer sits behind the Add widget button, the button shrinks to a round "+" (`footerUnderButton`).
   The Add widget button is hidden on the empty screen (it has its own two buttons). When the app scrolls to a
   new card itself, it also shrinks the big title (programmatic scrolls skip the nested-scroll path).
+- What's new (`ui/WhatsNew.kt`, v1.1 first version, waiting for the user's tweaks): a pull-up shown once on the main
+  screen after an UPDATE (`whats_new_seen` in `settings` prefs vs `NEWS_VERSION`; a fresh install = firstInstallTime ==
+  lastUpdateTime is marked seen silently). Swipe pages, each a looping drawing made in code + title + one line (keep it
+  short and visual, user's wish; no home-screen backdrop or icon squares, widgets as big as the box): New widget:
+  Slideshows FIRST (fade, then slide), Shapes (a metal cookie cutter comes toward the screen, big and faint -> lands,
+  presses, the outside falls away; ring made from the mask, so any shape works), Your own shapes (user's story, centered
+  like a camera following it: paper with the cat slides in from the right, a laser traces the outline
+  (`traceOutline`: Moore tracing of the mask), the line becomes the metal cutter and the paper falls in two pieces,
+  the cutter hops with a white flash + sparkles, the GIF slides in from the left and gets cut; `LaserScene`), CD (real `ShapedBox`), Tap to open an app (user's story:
+  a tray of ~16 REAL launcher apps scrolls fast and stops, a messaging app is picked if there is one, it jumps out in an
+  arc and lands as a badge on the widget's bottom-right corner, the widget bounces a little, the tray leaves and the
+  widget glides to the middle; a finger taps the WIDGET (it dips), and the widget itself stretches into a
+  phone-shaped (this phone's proportions) chat app ("the widget and the app are married", never popping out of
+  the badge); the badge just fades in its corner (never flies to the app's top bar: wrong idea, user's call), the
+  app has its own icon; messages pop in, one with the user's GIF. The loop's last 10% undoes the setup (badge goes,
+  tray slides back, widget makes room) so it restarts without a jump), then the last page: a list (zoom, 10 s videos, pixel/halftone edges,
+  easier trimming, smoother app = icons/pinned preview/vibrations, resize help; no Reverse, no title, user-approved)
+  + "Plus lots of bug fixes and small improvements." right under the list (no empty title line between: user
+  disliked that gap; the list is centered in the space above it). Header "What's new in 1.1" is titleLarge. Every page = the same layout (drawing box 1.12:1, title line, 2 text lines); the list page lays
+  it out invisibly and puts the list over it, so the sheet NEVER changes height when swiping (user found that clunky). NO "Get future updates" here (they just updated; user's call). The drawings
+  play the user's OWN widgets (master frames; slideshow pictures for the slideshow page), gradients if none.
+  Settings > About has "What's new in <version>" to open it again. Next version: bump `NEWS_VERSION` and the pages.
 - Settings > About: "Get updates" opens the GitHub releases page in the browser (just a link; the app keeps NO internet
   permission and never checks for updates itself: user's choice, also what F-Droid/IzzyOnDroid expect).
 - Settings > Reliability explains per-brand battery settings; opens ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS

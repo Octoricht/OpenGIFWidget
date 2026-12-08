@@ -58,6 +58,8 @@ Real devices that can't be emulated: Samsung (One UI), Xiaomi (MIUI/HyperOS), On
 - [ ] Light theme, new slideshow (transparent): "Your widget will show here" is readable
 - [ ] Right-to-left: Developer options > "Force RTL layout direction": layout mirrors, back arrow points right
 - [ ] Edge-to-edge: nothing hidden under the status bar, navigation bar or camera cutout
+- [ ] What's new: install 1.0, add widgets, update to 1.1: the sheet opens once with your own pictures in the
+  drawings; close it, reopen the app: gone. Fresh install of 1.1: never shows. Settings > About reopens it
 
 ## Extra per device
 - **API 26**: add a JPEG photo taken in portrait (EXIF rotation via the old decoder); add a video (slow path, progress + Cancel);

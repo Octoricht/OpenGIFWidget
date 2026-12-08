@@ -21,6 +21,8 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.animation.SizeTransform
 import com.octorice.opengifwidget.ui.ResizeDemo
 import com.octorice.opengifwidget.ui.ResizeHelpSheet
+import com.octorice.opengifwidget.ui.WhatsNew
+import com.octorice.opengifwidget.ui.WhatsNewSheet
 import androidx.activity.compose.BackHandler
 import android.text.format.Formatter
 import androidx.compose.animation.AnimatedContent
@@ -156,6 +158,8 @@ fun HomeScreen(
     // "Make it any size" tip: shown above the cards until "Got it" is tapped once.
     var resizeTipDone by remember { mutableStateOf(AppSettings.isResizeTipDone(context)) }
     var showResizeHelp by remember { mutableStateOf(false) }
+    // "What's new": once, the first time the app opens after an update.
+    var showWhatsNew by remember { mutableStateOf(WhatsNew.shouldShow(context)) }
 
     // Read again whenever the screen comes back (e.g. after changing it in Settings).
     var fpsCap by remember(refreshKey) { mutableIntStateOf(AppSettings.getFpsCap(context)) }
@@ -282,6 +286,10 @@ fun HomeScreen(
 
     val current = health
     if (showResizeHelp) ResizeHelpSheet(onClose = { showResizeHelp = false })
+    if (showWhatsNew) WhatsNewSheet(onClose = {
+        WhatsNew.markSeen(context)
+        showWhatsNew = false
+    })
     if (showHealth && current != null) {
         HealthSheet(
             health = current,
