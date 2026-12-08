@@ -24,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.key
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -92,8 +93,12 @@ fun ShapeLibraryGrid(
         modifier = Modifier.fillMaxWidth()
     ) {
         for (shape in shapes) {
-            ShapeTile(name = null, selected = shape == selected, enabled = enabled, onClick = { onPick(shape) }) { color ->
-                ShapeIcon(shape, color)
+            // Each tile belongs to its shape, not to its place in the grid: after a delete, the shape
+            // moving into the gap must not keep the deleted one's drawing.
+            key(shape.id) {
+                ShapeTile(name = null, selected = shape == selected, enabled = enabled, onClick = { onPick(shape) }) { color ->
+                    ShapeIcon(shape, color)
+                }
             }
         }
         ShapeTile(stringResource(R.string.shapes_add), selected = false, enabled = enabled, onClick = onAdd) { color ->
