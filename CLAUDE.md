@@ -300,6 +300,10 @@ RemoteViews can't play GIFs directly, so:
   everything else scrolls underneath it. The editor's title bar is 48dp tall (not 64) to leave more room.
 - Layouts: main grid `StaggeredGridCells.Adaptive(170.dp)`, editor/Settings max width 640dp, trim dialog scrolls,
   no fixed heights around text. Widget preview: `drawable-nodpi/widget_preview.png` + `layout/widget_preview.xml`.
+- Adding from the app (`HomeScreen.onAddWidget`): never trust `requestPinAppWidget` returning true (Xiaomi/HyperOS reportedly
+  blocks the popup silently until "Home screen shortcuts" is allowed). The popup takes the window focus; if the app still
+  has it after 1.5 s, a snackbar "No popup? Add it from your home screen." > "Show me how" opens the steps (+ a Xiaomi
+  hint, `isXiaomi()`). Buttons side by side (empty screen, Add widget's two choices) use FlowRow: they stack, never split a word.
 - Main screen footer (under the widget cards): "OpenGIFWidget <version> · Get updates", same link as Settings > About.
   While the footer sits behind the Add widget button, the button shrinks to a round "+" (`footerUnderButton`).
   The Add widget button is hidden on the empty screen (it has its own two buttons). When the app scrolls to a

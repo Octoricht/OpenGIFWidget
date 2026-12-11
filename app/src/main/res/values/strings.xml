@@ -13,9 +13,13 @@
     <string name="home_add_widget">Add widget</string>
     <string name="home_add_normal">Normal widget</string>
     <string name="home_add_slideshow">Slideshow</string>
-    <string name="home_pin_confirm">Confirm in the dialog to place your widget</string>
+    <!-- Shown only when the launcher's "Add widget" popup didn't appear. -->
+    <string name="home_no_popup">No popup? Add it from your home screen.</string>
+    <string name="home_no_popup_how">Show me how</string>
     <string name="home_how_to_add_title">Add it from your home screen</string>
     <string name="home_how_to_add_steps">1. Long-press an empty spot on your home screen\n2. Tap Widgets\n3. Find OpenGIFWidget and drag it onto the screen</string>
+    <!-- Xiaomi phones only, under the steps above. -->
+    <string name="home_how_to_add_xiaomi">On Xiaomi, Redmi and POCO, the popup may be blocked. To allow it: App info › Other permissions › Home screen shortcuts.</string>
     <string name="home_got_it">Got it</string>
     <plurals name="home_widget_count">
         <item quantity="one">widget</item>

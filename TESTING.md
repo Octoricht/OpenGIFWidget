@@ -53,6 +53,9 @@ Real devices that can't be emulated: Samsung (One UI), Xiaomi (MIUI/HyperOS), On
 - [ ] Largest font size (Settings > Display > Font size): buttons and progress text not cut off; "Got it" on the resize tip,
   shape names, When tapped buttons and the health header numbers stay whole
 - [ ] Phone language Japanese (or Chinese/Korean): "1 widget" / "1 frame", never "1 widgets"
+- [ ] Add widget from the app: the launcher's popup shows and no "No popup?" message; on Xiaomi with "Home screen shortcuts"
+  blocked: the message shows after a moment, Show me how opens the steps with the Xiaomi hint
+- [ ] Empty main screen, and Add widget's two choices, at the largest display + font size: whole buttons stack, no word split
 - [ ] Main screen with 1 widget: the Get updates footer is never hidden behind Add widget; adding a widget far down
   scrolls to it and shrinks the big title; empty screen shows only its own two add buttons
 - [ ] Light theme, new slideshow (transparent): "Your widget will show here" is readable

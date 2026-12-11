@@ -61,13 +61,19 @@ import com.octorice.opengifwidget.R
 /** The steps for this phone's brand: what to drag, and what to try when nothing happens. */
 private class BrandSteps(val brand: String?, @StringRes val drag: Int, @StringRes val trouble: Int)
 
+/** Xiaomi, Redmi and POCO phones (MIUI / HyperOS). */
+fun isXiaomi(): Boolean {
+    val maker = Build.MANUFACTURER.orEmpty().lowercase()
+    return maker.contains("xiaomi") || maker.contains("redmi") || maker.contains("poco")
+}
+
 private fun brandSteps(): BrandSteps {
     val maker = Build.MANUFACTURER.orEmpty().lowercase()
     return when {
         // One UI: a frame with a dot in the middle of each side; a setting can lock the layout.
         maker.contains("samsung") -> BrandSteps("Samsung", R.string.resize_step_drag_dots, R.string.resize_trouble_samsung)
         // MIUI / HyperOS: drag the frame's borders.
-        maker.contains("xiaomi") || maker.contains("redmi") || maker.contains("poco") ->
+        isXiaomi() ->
             BrandSteps("Xiaomi", R.string.resize_step_drag_edges, R.string.resize_trouble)
         // OxygenOS / ColorOS / realme UI share the same home screen.
         maker.contains("oneplus") -> BrandSteps("OnePlus", R.string.resize_step_drag_edges, R.string.resize_trouble)

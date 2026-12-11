@@ -1,6 +1,16 @@
 package com.octorice.opengifwidget.home
 
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.snapshotFlow
+import com.octorice.opengifwidget.ui.isXiaomi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import com.octorice.opengifwidget.ui.rememberHaptics
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.input.pointer.pointerInput
@@ -183,11 +193,24 @@ fun HomeScreen(
 
     LaunchedEffect(refreshKey) { reload() }
 
-    val pinConfirmMessage = stringResource(R.string.home_pin_confirm)
+    val noPopupMessage = stringResource(R.string.home_no_popup)
+    val noPopupAction = stringResource(R.string.home_no_popup_how)
+    val windowInfo = LocalWindowInfo.current
+    var popupCheck by remember { mutableStateOf<Job?>(null) }
     val onAddWidget: (slideshow: Boolean) -> Unit = { slideshow ->
         addMenuOpen = false
         if (HomeData.requestPinWidget(context, slideshow)) {
-            scope.launch { snackbarHostState.showSnackbar(pinConfirmMessage) }
+            // Some phones (Xiaomi...) say yes but silently block the popup. A popup takes the focus away
+            // from the app, so if the app still has it after a moment, nothing showed up: offer the steps.
+            popupCheck?.cancel()
+            popupCheck = scope.launch {
+                val popupShown = withTimeoutOrNull(POPUP_WAIT_MS) {
+                    snapshotFlow { windowInfo.isWindowFocused }.first { focused -> !focused }
+                } != null
+                if (popupShown) return@launch
+                val result = snackbarHostState.showSnackbar(noPopupMessage, noPopupAction, duration = SnackbarDuration.Long)
+                if (result == SnackbarResult.ActionPerformed) showHowToAdd = true
+            }
         } else {
             showHowToAdd = true // This launcher can't place widgets for us.
         }
@@ -229,7 +252,11 @@ fun HomeScreen(
                 onPick = onAddWidget
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = {
+            // With big text the button goes under the message (beside it, the words would be split up).
+            val bigText = LocalDensity.current.fontScale > 1.3f
+            SnackbarHost(snackbarHostState) { data -> Snackbar(data, actionOnNewLine = bigText) }
+        }
     ) { innerPadding ->
         // Fades between "loading", "no widgets" and "the list", instead of jumping.
         val state = when {
@@ -350,11 +377,20 @@ fun HomeScreen(
             confirmButton = { TextButton(onClick = { showHowToAdd = false }) { Text(stringResource(R.string.home_got_it)) } },
             title = { Text(stringResource(R.string.home_how_to_add_title)) },
             text = {
-                Text(stringResource(R.string.home_how_to_add_steps))
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Text(stringResource(R.string.home_how_to_add_steps))
+                    if (isXiaomi()) {
+                        Spacer(Modifier.height(12.dp))
+                        Text(stringResource(R.string.home_how_to_add_xiaomi))
+                    }
+                }
             }
         )
     }
 }
+
+/** How long to wait for the launcher's "Add widget" popup before offering another way. */
+private const val POPUP_WAIT_MS = 1500L
 
 private enum class ScreenState { Loading, Empty, List }
 
@@ -882,6 +918,7 @@ private fun EmptyState(onAddWidget: (slideshow: Boolean) -> Unit) {
         verticalArrangement = Arrangement.Center,
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState()) // very big text on a small screen
             .padding(32.dp)
     ) {
         Box(
@@ -907,7 +944,11 @@ private fun EmptyState(onAddWidget: (slideshow: Boolean) -> Unit) {
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(24.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Side by side, or one under the other when they don't fit (never "Slides / how").
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
             FilledTonalButton(onClick = { haptics.press(); onAddWidget(false) }) {
                 Icon(painterResource(R.drawable.ic_widget_normal), contentDescription = null, Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
@@ -949,7 +990,13 @@ private fun AddWidgetButton(open: Boolean, compact: Boolean, onOpen: () -> Unit,
             )
         } else {
             // "Normal widget" on the right, where the thumb (and the "Add widget" button) already is.
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            // (Stacked, with "Normal widget" at the bottom, when they don't fit side by side. The start
+            // padding keeps them off the screen's left edge.)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.padding(start = 32.dp)
+            ) {
                 ExtendedFloatingActionButton(
                     onClick = { haptics.press(); onPick(true) },
                     icon = { Icon(painterResource(R.drawable.ic_widget_slideshow), contentDescription = null) },
