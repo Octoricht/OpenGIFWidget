@@ -61,21 +61,29 @@ RemoteViews can't play GIFs directly, so:
   CD (`RingsShape`): concentric rings with their own opacity, drawn with SRC so each ring replaces the one under it
   (measured on real PS5 discs: clear rim 0.985-1 at 40%, label to 0.22 solid, clear hub 25% with a 55% stacking ring at
   0.175-0.19, 55% hole lip 0.135-0.15, hole 0.135 cut: a bit bigger than real, chosen by the user).
-  - Spin ("Make the CD spin", only shapes with `spins` = true, i.e. the CD): baked into the frames (`gif/Spin.kt`,
-    `deriveWidgetFrames(spin=...)`): the picture is rotated around the box center before the mask is applied (the disc
-    stays still). Still pictures become a loop of one turn; animations are repeated until about one turn fits (or hold
-    several whole turns), so the loop always ends on whole turns. Up to 15 fps for the spin (never above the FPS cap,
-    at least the animation's own rate), max 150 frames; the RAM budget then shrinks frames. `spin_<id>` = seconds per
-    turn (null = off; choices 12..1 s, default 4), `fit_spin_<id>` = what the frames were made with (`WidgetFrames.spinFor`
-    ignores spin for shapes that can't spin). The playback speed slider also speeds up the spin. Editor: a switch under
-    the Shape row only for the CD, and a speed slider only once it's on (`SpinControls`); the preview spins live
-    (`Modifier.spinning`, rotation inside the shape's mask).
+  - Spin ("Make the CD spin", only shapes with `spins` = true, i.e. the CD). `spin_<id>` = seconds per turn (null = off;
+    choices 12..1 s, default 4).
+    - Plain CD (`WidgetShape.turnsWhole`): the LAUNCHER turns it (smooth, 1 picture; the old baked spin really played at
+      ~12-14 fps on the OnePlus). Unturned frames, `FrameSet.turning` (`frames_turning_<id>`), `fit_spin_<id>` = 0
+      (`WidgetFrames.LAUNCHER_SPIN`). `GifWidgetProvider.addSpinningDisc` adds to `widget_still`: a spinner
+      (`widget_spin_<s>.xml` = a ViewFlipper whose inAnimation is `anim/spin_<s>`; one layout per speed, RemoteViews can't
+      set animations) holding one child (the picture, or `widget_spin_frames` = a nested flipper playing the GIF), then
+      the shine (`shine.webp`, `FrameProvider.shineUri`) on top, still. `setDisplayedChild(0)` starts it; a flip to that
+      same child every ~20 s (whole turns, 10 ms early) restarts it if the launcher dropped it.
+      The anims are ~10 min long (many turns in one go), NEVER one turn + repeatCount alone: Android pauses a frame at each
+      repeat, which added up to a visible jump. Spin speed and playback speed are separate (Speed = the GIF only), and
+      changing the spin speed never remakes frames. `refreshIfNeeded` converts 1.1's baked discs on app open (with a
+      playback speed other than 1x, the spin gets the closest choice to what it really was). RAM: the shine is one more frame.
+    - CD with pixel / halftone edges: still baked (`gif/Spin.kt`), because the edges must stay still while the picture turns:
+      loop ends on whole turns, up to 15 fps, max 150 frames; Speed speeds up this spin too. `fit_spin_<id>` = its seconds.
+    - Editor: a switch under the Shape row only for the CD, and a speed slider only once it's on (`SpinControls`). The
+      preview and the app's cards spin live (`ui/Spinning.kt`, `Modifier.spinning`).
   - Shine (`WidgetShape.renderShine`, the CD only, user's choices): a light layer drawn on top AFTER the mask (and after
     the spin turn, so the light stays still): white glints on the clear plastic only (two lobes from the top left via a
     SweepGradient, never fully opaque), bright edges on the ridges, a very faint rainbow line at the hub/label edge and
     the rim, a soft one-sided airbrush haze on the label (top left, up to 20%, gone before the middle), and a very faint
     airbrush grain on the label (fixed seed, so frames never flicker). Baked into each widget
-    frame in `deriveWidgetFrames`; `ShapedBox` draws it on top in the editor (not on cards: their frames already have it). Mask-only (`hasOutline` = false), so partial transparency shows everywhere.
+    frame in `deriveWidgetFrames` (except a spinning plain CD: its own picture); `ShapedBox` draws it on top in the editor (not on cards: their frames already have it). Mask-only (`hasOutline` = false), so partial transparency shows everywhere.
   - Patterns (`DotsPattern`, the "Dots" shape: 3x3-style grid of slightly overlapping dots, user's "2. Stuck together"):
     the dots keep ~56 dp; a bigger widget gets more dots, not bigger ones. `WidgetShape.forSize(dp)` returns the sized shape
     (`dots@6x3`, aspect = grid's, cached per grid) and `base` the picked one. ALWAYS resolve with

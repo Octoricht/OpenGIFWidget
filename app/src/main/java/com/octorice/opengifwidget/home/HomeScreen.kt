@@ -121,6 +121,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import com.octorice.opengifwidget.ui.SlideTransition
 import com.octorice.opengifwidget.ui.FrameImage
 import com.octorice.opengifwidget.ui.ShapedBox
+import com.octorice.opengifwidget.ui.spinning
 import com.octorice.opengifwidget.ui.toComposeColor
 import com.octorice.opengifwidget.ui.rememberFrameThumb
 import com.octorice.opengifwidget.ui.rememberPlayedFrame
@@ -668,8 +669,9 @@ private fun WidgetCard(
                 val frame: @Composable (ImageBitmap, WidgetBackground) -> Unit = { shown, shapeBackground ->
                     if (widget.shape != null) {
                         // Already cut into the shape: just centered, on the shape-colored background.
-                        ShapedBox(widget.shape, shapeBackground, Modifier.fillMaxSize(), cutContent = false) {
-                            FrameImage(shown, ScaleMode.FIT, { Offset(0.5f, 0.5f) }, Modifier.fillMaxSize())
+                        // (A spinning CD turns here too, with its light still on top.)
+                        ShapedBox(widget.shape, shapeBackground, Modifier.fillMaxSize(), cutContent = false, shine = widget.spinMs != null) {
+                            FrameImage(shown, ScaleMode.FIT, { Offset(0.5f, 0.5f) }, Modifier.fillMaxSize().spinning(widget.spinMs))
                         }
                     } else {
                         FrameImage(shown, if (widget.zoomed || widget.slideshow) ScaleMode.FIT else widget.scaleMode, { Offset(0.5f, 0.5f) }, Modifier.fillMaxSize())

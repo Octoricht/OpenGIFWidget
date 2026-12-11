@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A GIF playing on a spinning disc: its frames flip in here, while the spinner around it turns. -->
+<ViewFlipper xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_spin_frames"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:autoStart="true" />

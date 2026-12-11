@@ -100,6 +100,7 @@ fun ShapedBox(
     background: WidgetBackground,
     modifier: Modifier = Modifier,
     cutContent: Boolean = true,
+    shine: Boolean = cutContent, // draw the shape's light on top (cut frames usually have it already)
     content: @Composable BoxScope.() -> Unit
 ) {
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
@@ -108,8 +109,8 @@ fun ShapedBox(
         val sizePx = with(LocalDensity.current) { IntSize(boxWidth.roundToPx(), boxHeight.roundToPx()) }
         val mask = rememberMask(shape, sizePx)
         // The shape's light on top (the CD's shiny plastic). Cards show frames that already have it.
-        val shine = rememberInBackground(shape, sizePx, cutContent) {
-            if (cutContent && sizePx.width > 0 && sizePx.height > 0) shape.renderShine(sizePx.width, sizePx.height)?.asImageBitmap() else null
+        val light = rememberInBackground(shape, sizePx, shine) {
+            if (shine && sizePx.width > 0 && sizePx.height > 0) shape.renderShine(sizePx.width, sizePx.height)?.asImageBitmap() else null
         }
         val tint = Color(background.color)
         val alpha = background.alpha / 255f
@@ -123,7 +124,7 @@ fun ShapedBox(
                 // The light last, on top of the (maybe spinning) picture, so it stays still.
                 .drawWithContent {
                     drawContent()
-                    shine?.let { drawImage(it) }
+                    light?.let { drawImage(it) }
                 }
         ) {
             Box(

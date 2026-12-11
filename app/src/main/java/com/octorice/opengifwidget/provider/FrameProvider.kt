@@ -17,8 +17,9 @@ import java.io.FileNotFoundException
  * (widget 42, version 1712345, frame 7) and the launcher asks this provider to open them.
  *
  * It's read-only and only serves frame files: every part of the address must be a number,
- * so nobody can use it to reach any other file. The one exception is the fixed word "mask" as
- * the last part (.../42/1712345/mask), for the shape mask saved next to shaped frames.
+ * so nobody can use it to reach any other file. The only exceptions are two fixed words as the last
+ * part: "mask" (.../42/1712345/mask), the shape mask saved next to shaped frames, and "shine", the
+ * light on top of a spinning disc.
  */
 class FrameProvider : ContentProvider() {
 
@@ -33,12 +34,15 @@ class FrameProvider : ContentProvider() {
         val version = segments.getOrNull(1)?.toLongOrNull()
         val last = segments.getOrNull(2)
         val isMask = last == MASK
+        val isShine = last == SHINE
         val index = last?.toIntOrNull()
-        if (segments.size != 3 || appWidgetId == null || version == null || (!isMask && (index == null || index < 0))) {
+        if (segments.size != 3 || appWidgetId == null || version == null || (!isMask && !isShine && (index == null || index < 0))) {
             throw FileNotFoundException(uri.toString())
         }
 
-        val file = if (isMask) {
+        val file = if (isShine) {
+            GifStorage.shineFile(context, appWidgetId, version)
+        } else if (isMask) {
             GifStorage.maskFile(context, appWidgetId, version)
         } else {
             GifStorage.frameFile(context, appWidgetId, version, index!!)
@@ -71,6 +75,8 @@ class FrameProvider : ContentProvider() {
 
     companion object {
         private const val MASK = "mask"
+        private const val SHINE = "shine"
+
 
         /** The shape mask of a set of shaped frames (see FrameSet.masked). */
         fun maskUri(context: Context, appWidgetId: Int, version: Long): Uri =
@@ -80,6 +86,16 @@ class FrameProvider : ContentProvider() {
                 .appendPath("$appWidgetId")
                 .appendPath("$version")
                 .appendPath(MASK)
+                .build()
+
+        /** The still light on top of a spinning disc (see FrameSet.turning). */
+        fun shineUri(context: Context, appWidgetId: Int, version: Long): Uri =
+            Uri.Builder()
+                .scheme("content")
+                .authority("${context.packageName}.frames")
+                .appendPath("$appWidgetId")
+                .appendPath("$version")
+                .appendPath(SHINE)
                 .build()
 
         fun frameUri(context: Context, appWidgetId: Int, version: Long, index: Int): Uri =

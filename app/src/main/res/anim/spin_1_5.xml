@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    A spinning CD: one full turn every 1.5 s (see widget_spin_1_5.xml). It's 400 turns in one go
+    (10 minutes), not one turn repeated: Android pauses for a frame each time an animation repeats,
+    which showed as a tiny hitch every turn.
+-->
+<rotate xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="600000"
+    android:fromDegrees="0"
+    android:interpolator="@android:anim/linear_interpolator"
+    android:pivotX="50%"
+    android:pivotY="50%"
+    android:repeatCount="infinite"
+    android:repeatMode="restart"
+    android:toDegrees="144000" />

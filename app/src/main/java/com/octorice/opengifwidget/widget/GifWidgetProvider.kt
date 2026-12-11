@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.view.View
 import android.widget.RemoteViews
 import com.octorice.opengifwidget.R
@@ -18,6 +19,8 @@ import com.octorice.opengifwidget.data.Transition
 import com.octorice.opengifwidget.data.WidgetTap
 import com.octorice.opengifwidget.data.WidgetTaps
 import com.octorice.opengifwidget.data.WidgetStore
+import com.octorice.opengifwidget.gif.FrameSet
+import com.octorice.opengifwidget.gif.Spin
 import com.octorice.opengifwidget.provider.FrameProvider
 
 /**
@@ -90,6 +93,17 @@ open class GifWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
+        /** The layouts that turn what's inside them: seconds per turn (see Spin.SECONDS_PER_TURN) to layout. */
+        private val SPINNERS = mapOf(
+            12f to R.layout.widget_spin_12, 8f to R.layout.widget_spin_8, 6f to R.layout.widget_spin_6,
+            4f to R.layout.widget_spin_4, 3f to R.layout.widget_spin_3, 2f to R.layout.widget_spin_2,
+            1.5f to R.layout.widget_spin_1_5, 1f to R.layout.widget_spin_1
+        )
+
+        /** About how often a spinning disc starts its turn again, in case the launcher stopped it. */
+        private const val SPIN_RESTART_MS = 20_000
+        private const val SPIN_RESTART_EARLY_MS = 10 // measured on the OnePlus: with this, the restart can't be seen
+
         /** The widget's flippers: plain (animations, slideshows without a transition), then one per transition. */
         private val FLIPPERS = intArrayOf(R.id.widget_flipper, R.id.widget_flipper_fade, R.id.widget_flipper_slide)
 
@@ -168,7 +182,12 @@ open class GifWidgetProvider : AppWidgetProvider() {
                 // A slow slideshow (5 min or more per picture) shows one picture at a time; a timer
                 // (SlowSlideshow) redraws it with the next one.
                 val slow = slideshow && frames.frameCount > 1 && SlowSlideshow.isSlow(context, appWidgetId)
-                if (frames.frameCount == 1 || slow) {
+                if (frames.turning && !slideshow) {
+                    // A spinning CD: the launcher turns the disc.
+                    addSpinningDisc(context, views, appWidgetId, frames, frameLayout)
+                    views.setViewVisibility(R.id.widget_still, View.VISIBLE)
+                    showOnlyFlipper(views, null)
+                } else if (frames.frameCount == 1 || slow) {
                     // A still picture: one plain ImageView, no flipper (nothing to flip).
                     val frame = if (slow) {
                         SlowSlideshow.currentFrame(context, appWidgetId, frames.frameCount, WidgetStore.getShuffle(context, appWidgetId))
@@ -253,6 +272,44 @@ open class GifWidgetProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(android.R.id.background, tapIntent(context, appWidgetId, tap))
 
             appWidgetManager.updateAppWidget(appWidgetId, views)
+        }
+
+        /**
+         * A spinning CD, in widget_still: a "spinner" the launcher turns by itself (one picture turning
+         * smoothly, instead of a pile of pre-turned ones), holding the picture or a flipper playing the
+         * GIF, then the disc's light on top, which stays still.
+         */
+        private fun addSpinningDisc(context: Context, views: RemoteViews, appWidgetId: Int, frames: FrameSet, frameLayout: Int) {
+            fun picture(uri: Uri) = RemoteViews(context.packageName, frameLayout).apply { setImageViewUri(R.id.frame_image, uri) }
+
+            val seconds = Spin.closestChoice(WidgetStore.getSpin(context, appWidgetId) ?: Spin.DEFAULT_SECONDS_PER_TURN)
+            val spinner = RemoteViews(context.packageName, SPINNERS.getValue(seconds))
+            if (frames.frameCount == 1) {
+                spinner.addView(R.id.widget_spinner, picture(FrameProvider.frameUri(context, appWidgetId, frames.version, 0)))
+            } else {
+                val plan = Playback.plan(
+                    frames.frameCount, frames.intervalMs,
+                    speed = WidgetStore.getSpeed(context, appWidgetId), fpsCap = AppSettings.getFpsCap(context)
+                )
+                val player = RemoteViews(context.packageName, R.layout.widget_spin_frames)
+                for (index in plan.frames) {
+                    player.addView(R.id.widget_spin_frames, picture(FrameProvider.frameUri(context, appWidgetId, frames.version, index)))
+                }
+                player.setInt(R.id.widget_spin_frames, "setFlipInterval", plan.intervalMs)
+                spinner.addView(R.id.widget_spinner, player)
+            }
+            // "Showing" its only child starts the turning right away. After that it flips to that same child
+            // every now and then, on a whole turn, which starts it again if the launcher ever stopped it
+            // (a little early, because it takes the launcher a few screen refreshes to get to it).
+            val turnMs = (seconds * 1000).toInt()
+            val turns = (SPIN_RESTART_MS + turnMs - 1) / turnMs
+            spinner.setInt(R.id.widget_spinner, "setFlipInterval", turns * turnMs - SPIN_RESTART_EARLY_MS)
+            spinner.setDisplayedChild(R.id.widget_spinner, 0)
+            views.addView(R.id.widget_still, spinner)
+
+            val light = picture(FrameProvider.shineUri(context, appWidgetId, frames.version))
+            light.setContentDescription(R.id.frame_image, "") // TalkBack: just the picture's, not twice
+            views.addView(R.id.widget_still, light)
         }
 
         /** The flipper a fast slideshow plays in: each transition is its own flipper in the layout. */

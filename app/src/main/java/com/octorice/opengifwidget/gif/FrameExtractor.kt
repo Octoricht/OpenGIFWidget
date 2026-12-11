@@ -42,7 +42,8 @@ data class FrameSet(
     val width: Int,
     val height: Int,
     val masked: Boolean = false, // widget frames cut into a shape (the folder also has a mask file)
-    val boxed: Boolean = false   // widget frames made with a custom zoom: they already have the box's shape
+    val boxed: Boolean = false,  // widget frames made with a custom zoom: they already have the box's shape
+    val turning: Boolean = false // a disc the launcher turns: unturned frames, and the folder also has a shine file
 )
 
 /**
@@ -326,6 +327,7 @@ object FrameExtractor {
         shape: WidgetShape? = null,
         zoom: Float? = null,
         spin: Spin? = null, // turn the picture under the shape (CD), baked into the frames
+        turning: Boolean = false, // the launcher turns the disc: its light is saved as its own picture, to stay still on top
         onProgress: (done: Int, total: Int) -> Unit
     ): FrameSet {
         // Which master frame each widget frame shows, and how far it's turned (no spin: each once, not turned).
@@ -361,7 +363,7 @@ object FrameExtractor {
         val quality = if (still) STILL_QUALITY else WIDGET_QUALITY
         var scale = min(1.0, maxSide / max(boxWidth, boxHeight))
         // A shape's background layer counts as one more frame.
-        val layers = steps.size + (if (shape != null) 1 else 0)
+        val layers = steps.size + (if (shape != null) 1 else 0) + (if (turning) 1 else 0) // (the light is another)
         val totalPixels = layers * (boxWidth * scale) * (boxHeight * scale)
         // (The launcher holds all frames in memory at once: about 4 bytes per pixel.)
         if (totalPixels > limits.maxTotalPixels) scale *= sqrt(limits.maxTotalPixels / totalPixels)
@@ -404,6 +406,7 @@ object FrameExtractor {
         var masterFrame: Bitmap? = null
         try {
             if (mask != null) FrameFiles.writeWebp(mask, File(outDir, FrameFiles.MASK_FILE_NAME), MASK_QUALITY)
+            if (shine != null && turning) FrameFiles.writeWebp(shine, File(outDir, FrameFiles.SHINE_FILE_NAME), MASK_QUALITY)
             var decodedIndex = -1
             for ((index, step) in steps.withIndex()) {
                 if (step.masterIndex != decodedIndex) {
@@ -425,7 +428,7 @@ object FrameExtractor {
                 canvas.restore()
                 if (corners != null) canvas.drawPath(corners, erasePaint)
                 if (mask != null) canvas.drawBitmap(mask, 0f, 0f, maskPaint)
-                if (shine != null) canvas.drawBitmap(shine, 0f, 0f, null)
+                if (shine != null && !turning) canvas.drawBitmap(shine, 0f, 0f, null)
                 FrameFiles.writeWebp(output, File(outDir, FrameFiles.frameFileName(index)), quality)
                 onProgress(index + 1, steps.size)
             }
@@ -438,7 +441,7 @@ object FrameExtractor {
 
         return master.copy(
             version = version, width = outWidth, height = outHeight, masked = mask != null, boxed = zoomBox != null,
-            frameCount = steps.size,
+            turning = turning && shine != null, frameCount = steps.size,
             intervalMs = spinPlan?.intervalMs ?: master.intervalMs
         )
     }

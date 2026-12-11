@@ -267,7 +267,7 @@ object WidgetStore {
         }
     }
 
-    /** The spin (seconds per turn) the current frames were made with, or null if they don't spin. */
+    /** The spin the current frames were made for (see WidgetFrames.framesSpin), or null if they don't spin. */
     fun getFramesSpin(context: Context, appWidgetId: Int): Float? =
         prefs(context).let { if (it.contains("fit_spin_$appWidgetId")) it.getFloat("fit_spin_$appWidgetId", 4f) else null }
 
@@ -471,7 +471,8 @@ object WidgetStore {
             width = getInt("${prefix}_width_$id", 0),
             height = getInt("${prefix}_height_$id", 0),
             masked = getBoolean("${prefix}_masked_$id", false),
-            boxed = getBoolean("${prefix}_boxed_$id", false)
+            boxed = getBoolean("${prefix}_boxed_$id", false),
+            turning = getBoolean("${prefix}_turning_$id", false)
         )
     }
 
@@ -488,5 +489,6 @@ object WidgetStore {
         putInt("${prefix}_height_$id", frames.height)
         putBoolean("${prefix}_masked_$id", frames.masked)
         putBoolean("${prefix}_boxed_$id", frames.boxed)
+        putBoolean("${prefix}_turning_$id", frames.turning)
     }
 }

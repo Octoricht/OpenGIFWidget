@@ -50,6 +50,14 @@ open class WidgetShape(
     /** True for shapes the picture can spin under (the CD): the editor then offers "Make the CD spin". */
     open val spins: Boolean get() = false
 
+    /**
+     * True if the whole cut-out disc may turn, shape and all, because it looks the same at every
+     * angle (the plain CD). The launcher then does the spinning itself: smooth, and no extra frames.
+     * A CD with pixel or halftone edges spins too, but its edges must stay still, so its turns are
+     * baked into the frames (see gif/Spin).
+     */
+    open val turnsWhole: Boolean get() = false
+
     /** False for shapes made from a picture: those are drawn from [renderMask] only. */
     open val hasOutline: Boolean get() = true
 
@@ -204,6 +212,7 @@ class RingsShape(
 
     override val hasOutline: Boolean get() = false
     override val spins: Boolean get() = canSpin
+    override val turnsWhole: Boolean get() = canSpin
 
     override fun renderShine(width: Int, height: Int): Bitmap? {
         val draw = shine ?: return null

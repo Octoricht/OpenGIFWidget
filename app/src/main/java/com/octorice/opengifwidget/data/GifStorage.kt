@@ -47,6 +47,10 @@ object GifStorage {
     fun frameFile(context: Context, appWidgetId: Int, version: Long, index: Int): File =
         File(framesDir(context, appWidgetId, version), FrameFiles.frameFileName(index))
 
+    /** The light on top of a spinning disc (see FrameSet.turning). */
+    fun shineFile(context: Context, appWidgetId: Int, version: Long): File =
+        File(framesDir(context, appWidgetId, version), FrameFiles.SHINE_FILE_NAME)
+
     /** The shape mask saved next to a set of shaped widget frames. */
     fun maskFile(context: Context, appWidgetId: Int, version: Long): File =
         File(framesDir(context, appWidgetId, version), FrameFiles.MASK_FILE_NAME)

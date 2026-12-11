@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Turns what's inside it, one turn every 12 s. A flipper only because its "in" animation is
+    how a widget gets an animation the launcher runs by itself; RemoteViews can't set one from code,
+    so each spin speed has its own layout. It holds a single child.
+-->
+<ViewFlipper xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_spinner"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:autoStart="true"
+    android:inAnimation="@anim/spin_12" />

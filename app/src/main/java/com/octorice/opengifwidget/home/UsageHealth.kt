@@ -91,11 +91,12 @@ object UsageHealth {
     /**
      * Launcher memory and flips per second of one widget, with this speed and FPS cap.
      * A shaped widget also shows its mask as the background layer: one more frame.
+     * A spinning disc shows its light on top as well: one more again.
      * [onePicture]: a slow slideshow, which only ever shows one of its pictures (and never flips).
      */
     fun widgetCost(frames: FrameSet, speed: Float, fpsCap: Int, onePicture: Boolean = false): Pair<Long, Float> {
         val frameBytes = frames.width.toLong() * frames.height * 4
-        val maskBytes = if (frames.masked) frameBytes else 0L
+        val maskBytes = (if (frames.masked) frameBytes else 0L) + (if (frames.turning) frameBytes else 0L)
         if (frames.frameCount <= 1 || onePicture) return frameBytes + maskBytes to 0f // a still picture doesn't flip
         val plan = Playback.plan(frames.frameCount, frames.intervalMs, speed, fpsCap)
         return plan.frames.size * frameBytes + maskBytes to 1000f / plan.intervalMs

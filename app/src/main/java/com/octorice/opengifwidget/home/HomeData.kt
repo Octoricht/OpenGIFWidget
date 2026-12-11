@@ -40,6 +40,7 @@ data class WidgetSummary(
     val framesDir: File?,    // the widget's own frames, played as the card's preview
     val aspectRatio: Float,  // width / height of the widget on the home screen
     val storageBytes: Long,
+    val spinMs: Int? = null, // a spinning CD the launcher turns: one turn takes this long (null = not spinning)
     val tap: WidgetTap = WidgetTap.EDIT // what a tap on the home screen does (shown as a small icon)
 )
 
@@ -95,6 +96,7 @@ object HomeData {
                 framesDir = gif?.frames?.let { GifStorage.framesDir(context, id, it.version) },
                 aspectRatio = WidgetSizes.aspectRatio(context, id),
                 storageBytes = GifStorage.widgetStorageBytes(context, id),
+                spinMs = if (gif?.frames?.turning == true) WidgetStore.getSpin(context, id)?.let { (it * 1000).toInt() } else null,
                 tap = WidgetTaps.usable(context, id, slideshow)
             )
         }

@@ -21,10 +21,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -136,6 +132,7 @@ import androidx.compose.ui.unit.max
 import kotlin.math.exp
 import kotlin.math.ln
 import com.octorice.opengifwidget.ui.ShapedBox
+import com.octorice.opengifwidget.ui.spinning
 import com.octorice.opengifwidget.ui.ResizeHelpLink
 import com.octorice.opengifwidget.ui.ResizeHelpSheet
 import com.octorice.opengifwidget.shape.WidgetShape
@@ -865,19 +862,20 @@ private fun EditorScreen(
         saved.gif?.frames == null ||
         customZoom != saved.settings.zoom ||
         (shape != null && currentStyle() != saved.settings.style) ||
-        WidgetFrames.spinFor(shapeForWidget(shape, currentStyle()), spin) !=
-            WidgetFrames.spinFor(shapeForWidget(saved.settings.shape, saved.settings.style), saved.settings.spin) ||
+        WidgetFrames.framesSpin(shapeForWidget(shape, currentStyle()), spin) !=
+            WidgetFrames.framesSpin(shapeForWidget(saved.settings.shape, saved.settings.style), saved.settings.spin) ||
         (customZoom == null && scaleMode != saved.settings.scaleMode) ||
         ((scaleMode == ScaleMode.FILL || customZoom != null) && cropCenter != saved.settings.cropCenter) ||
         shape != saved.settings.shape ||
         (shape == null && WidgetFrames.cutsCorners(scaleMode, roundCorners, customZoom) !=
             (saved.settings.shape == null &&
                 WidgetFrames.cutsCorners(saved.settings.scaleMode, saved.settings.roundCorners, saved.settings.zoom)))
-    // Speed, name and background are just settings: saving them doesn't remake frames.
+    // Speed (a plain CD's spin speed too), name and background are just settings: saving them doesn't remake frames.
     fun hasChanges() = remakeFrames() ||
         background != saved.settings.background ||
         name != saved.settings.name ||
         speed != saved.settings.speed ||
+        spin != saved.settings.spin ||
         currentTap() != saved.settings.tap ||
         (slideshow && currentPlayback() != saved.playback)
 
@@ -1275,8 +1273,11 @@ private fun EditorScreen(
                         // Shows the corners the widget will really have (square on Android 8-11 when switched off).
                         squareCorners = shape == null && WidgetSizes.needsRoundedFrames &&
                             (scaleMode == ScaleMode.FILL || customZoom != null) && !roundCorners,
-                        // The CD spins in the preview too, as fast as on the widget (speed included).
-                        spinMs = if (slideshow) null else WidgetFrames.spinFor(drawnShape, spin)?.let { (it * 1000 / speed).roundToInt() },
+                        // The CD spins in the preview too, as fast as on the widget (with pixel or halftone
+                        // edges, the turns are part of the frames, so Speed speeds them up too).
+                        spinMs = if (slideshow) null else WidgetFrames.spinFor(drawnShape, spin)?.let {
+                            (it * 1000 / (if (drawnShape?.turnsWhole == true) 1f else speed)).roundToInt()
+                        },
                         // Slideshow: tapping another picture changes it like the widget does (slow ones just switch).
                         transition = if (SlideTiming.isSlow(slideSeconds)) Transition.NONE else transition,
                         slideCrop = if (!slideshow) null else { shown ->
@@ -2125,21 +2126,6 @@ private fun Progress(text: String, done: Int, total: Int, onCancel: (() -> Unit)
             TextButton(onClick = onCancel) { Text(stringResource(R.string.progress_cancel)) }
         }
     }
-}
-
-/** Turns this round and round, one turn every [turnMs] (null = still). The shape around it stays put. */
-@Composable
-private fun Modifier.spinning(turnMs: Int?): Modifier {
-    if (turnMs == null) return this
-    val angle = androidx.compose.runtime.key(turnMs) {
-        rememberInfiniteTransition(label = "spin").animateFloat(
-            initialValue = 0f,
-            targetValue = 360f,
-            animationSpec = infiniteRepeatable(tween(turnMs, easing = LinearEasing)),
-            label = "spin"
-        )
-    }
-    return this.graphicsLayer { rotationZ = angle.value }
 }
 
 /**

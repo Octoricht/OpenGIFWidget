@@ -46,6 +46,7 @@ object WidgetFrames {
         val shape = WidgetSizes.shapeFor(context, appWidgetId, pickedShape, style)
         val aspect = WidgetSizes.aspectRatio(context, appWidgetId)
         val spinUsed = spinFor(shape, spinSeconds)
+        val turning = spinUsed != null && shape?.turnsWhole == true // the launcher turns the disc
         // With a shape, frames have the shape's box shape (e.g. square), not the widget's.
         val target = if (shape != null) {
             WidgetSizes.shapeMaxSidePx(context, appWidgetId, shape.aspect)
@@ -69,12 +70,13 @@ object WidgetFrames {
                 cornerRadiusFraction = cornerFraction,
                 shape = shape,
                 zoom = zoom,
-                spin = spinUsed?.let { Spin(it, AppSettings.getFpsCap(context)) },
+                spin = spinUsed?.takeIf { !turning }?.let { Spin(it, AppSettings.getFpsCap(context)) },
+                turning = turning,
                 onProgress = onProgress
             )
         }
         // Remember the size and shape these frames were made for, to know later if they still fit.
-        WidgetStore.saveFramesFit(context, appWidgetId, target ?: 0, aspect, rounded, shape?.id, zoom, spinUsed)
+        WidgetStore.saveFramesFit(context, appWidgetId, target ?: 0, aspect, rounded, shape?.id, zoom, framesSpin(shape, spinSeconds))
         frames
     }
 
@@ -132,6 +134,16 @@ object WidgetFrames {
     /** The spin that really applies: only with a shape that can spin (the CD), else none. */
     fun spinFor(shape: WidgetShape?, spinSeconds: Float?): Float? = if (shape?.spins == true) spinSeconds else null
 
+    /** Saved as a frame set's spin when the launcher turns the disc: the frames aren't turned themselves. */
+    const val LAUNCHER_SPIN = 0f
+
+    /**
+     * What a spin means for the frames: null = none, [LAUNCHER_SPIN] = the launcher turns them (any
+     * speed, so changing it never remakes frames), else turned in the frames at this many seconds per turn.
+     */
+    fun framesSpin(shape: WidgetShape?, spinSeconds: Float?): Float? =
+        spinFor(shape, spinSeconds)?.let { if (shape?.turnsWhole == true) LAUNCHER_SPIN else it }
+
     /**
      * Whether frames get rounded corners cut in: only on Android 8-11 (newer versions round widgets
      * themselves), only in Fill or a custom zoom (a Fit picture doesn't reach the corners), and only if switched on.
@@ -168,8 +180,15 @@ object WidgetFrames {
         val cutterChanged = cutter?.id != WidgetStore.getFramesShapeId(context, appWidgetId)
         val zoom = WidgetStore.getZoom(context, appWidgetId)
         val zoomChanged = zoom != WidgetStore.getFramesZoom(context, appWidgetId)
+        // (Up to 1.1 the playback speed sped up the spin too. They're separate now: such a disc gets
+        // the spin speed closest to what it had.)
+        val oldSpin = WidgetStore.getFramesSpin(context, appWidgetId)
+        val speed = WidgetStore.getSpeed(context, appWidgetId)
+        if (cutter?.turnsWhole == true && oldSpin != null && oldSpin != LAUNCHER_SPIN && speed != 1f) {
+            WidgetStore.saveSpin(context, appWidgetId, Spin.closestChoice(oldSpin / speed))
+        }
         val spinSeconds = WidgetStore.getSpin(context, appWidgetId)
-        val spinChanged = spinFor(cutter, spinSeconds) != WidgetStore.getFramesSpin(context, appWidgetId)
+        val spinChanged = framesSpin(cutter, spinSeconds).let { it != oldSpin || (it == LAUNCHER_SPIN) != old.turning }
 
         val sizeChanged = oldTarget == 0 || newTarget > oldTarget * 1.15 || newTarget < oldTarget * 0.7
         val newAspect = WidgetSizes.aspectRatio(context, appWidgetId)

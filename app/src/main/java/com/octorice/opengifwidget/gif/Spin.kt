@@ -1,12 +1,15 @@
 package com.octorice.opengifwidget.gif
 
+import kotlin.math.abs
 import kotlin.math.floor
+import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
- * Spinning (the CD shape): the picture turns under the shape, baked into the widget frames
- * (a widget can't rotate anything itself). [secondsPerTurn] = how long one full turn takes at
+ * Spinning, for a CD with pixel or halftone edges: the picture turns under the shape, baked into the
+ * widget frames, because those edges must stay still. (A plain CD is turned by the launcher instead,
+ * much smoother: see WidgetShape.turnsWhole and GifWidgetProvider.) [secondsPerTurn] = how long one full turn takes at
  * normal speed; [fpsCap] = the app's FPS cap, so no more frames are made than can be shown.
  */
 data class Spin(val secondsPerTurn: Float, val fpsCap: Int) {
@@ -56,5 +59,9 @@ data class Spin(val secondsPerTurn: Float, val fpsCap: Int) {
         /** The speed choices (seconds per turn), slow to fast. */
         val SECONDS_PER_TURN = listOf(12f, 8f, 6f, 4f, 3f, 2f, 1.5f, 1f)
         const val DEFAULT_SECONDS_PER_TURN = 4f
+
+        /** The speed choice closest to [secondsPerTurn] (in proportion: 2 is as far from 1 as from 4). */
+        fun closestChoice(secondsPerTurn: Float): Float =
+            SECONDS_PER_TURN.minBy { abs(ln(it / secondsPerTurn)) }
     }
 }

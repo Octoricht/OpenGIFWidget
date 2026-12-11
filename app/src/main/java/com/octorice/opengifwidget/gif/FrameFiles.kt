@@ -15,6 +15,7 @@ object FrameFiles {
 
     /** A shape's mask, saved next to the widget frames it cut (see ShapeMask). */
     const val MASK_FILE_NAME = "mask.webp"
+    const val SHINE_FILE_NAME = "shine.webp"
 
     fun frameFileName(index: Int): String = String.format(Locale.ROOT, "frame_%03d.webp", index)
 
