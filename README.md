@@ -16,6 +16,12 @@ Free, open source, fully offline. No ads, no tracking, no internet permission.
   </tr>
 </table>
 
+## Known issues
+
+- **Xiaomi, Redmi and POCO phones (HyperOS):** widgets may animate very slowly (around 1 frame per second), even though the preview inside the app plays fine. This comes from HyperOS's home screen (launcher) slowing down widget animations, not from your GIF or your phone being too weak. It plays smoothly on Pixel, Samsung and OnePlus phones. I'm testing on a Xiaomi phone to look for a fix! In the meantime, using another launcher (like [Lawnchair](https://github.com/LawnchairLauncher/lawnchair)) should work.
+- **"Add widget" popup doesn't appear on Xiaomi, Redmi and POCO:** HyperOS can block it silently. Add the widget from your home screen instead (hold an empty spot → **Widgets** → OpenGIFWidget), or allow it: hold the app icon → **App info** → **Other permissions** → allow **Home screen shortcuts**.
+
+
 ## Features
 
 - **GIFs, videos and pictures:** pick from your gallery or any folder. Videos get a gallery-style timeline to choose a clip of up to 10 seconds.
