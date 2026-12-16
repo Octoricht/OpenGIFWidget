@@ -231,6 +231,11 @@ RemoteViews can't play GIFs directly, so:
     `ResetCropsDialog` ("Reset N repositioned pictures?"; never say "crop" to the user). Frames: `SlidePicture` carries each picture's zoom/center into
     `deriveSlideshowFrames` (same `Zoom.box` math as the preview).
     Removed pictures' folders are deleted on Save or when the editor closes (unsaved picks are NOT discarded per pick).
+  - Idle preview (`config/IdlePreview.kt`, user's design): after 2 s without a touch the editor's preview plays the
+    slideshow (from the picture after the selected one, or shuffled; real transition; time per picture, at most 5 s) and the
+    Reposition button hides. Any touch (seen first, never consumed) always FADES back to the selected picture, whatever
+    the transition. Off while repositioning, busy, or when a dialog / sheet has the focus. Count every press and release
+    (`touches`): quick taps start and end between two screen refreshes. `imageSlides` keeps only the last 4 big pictures.
   - Editor order: pictures, Add pictures, Display, Shape, Playback (`SlideshowPlayback`), Background. Playback sits
     after Shape in BOTH editors (normal: Speed).
 - When tapped (v1.1, `data/WidgetTap.kt`, `config/TapUi.kt`): per widget Edit (default, `tap_<id>` absent) / App

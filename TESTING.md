@@ -69,6 +69,9 @@ Real devices that can't be emulated: Samsung (One UI), Xiaomi (MIUI/HyperOS), On
 - [ ] What's new: install 1.0, add widgets, update to 1.1: the sheet opens once with your own pictures in the
   drawings; close it, reopen the app: gone. Fresh install of 1.1: never shows. Settings > About reopens it
 
+- [ ] Slideshow editor, hands off for 2 s: the preview plays the pictures with the chosen transition (Shuffle and time
+  per picture too, 5 s at most) and Reposition hides. Touch anywhere, also very quickly: fades back to your picture,
+  what you touched still works, and it starts again after 2 s. Never plays while repositioning or with a sheet open
 - [ ] Resize help and the "Make it any size" tip: the drawing plays one of your own GIFs (open it a few times: it's a
   random one), or a moving gradient while no widget has a picture
 

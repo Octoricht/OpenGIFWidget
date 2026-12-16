@@ -95,6 +95,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import com.octorice.opengifwidget.ui.pluralStringResource
@@ -673,7 +674,7 @@ private data class SavedSettings(
 /**
  * How a slideshow plays. Applied when the widget is drawn, so changing it never remakes frames.
  */
-private data class SlideshowPlayback(
+internal data class SlideshowPlayback(
     val shuffle: Boolean = false,
     val seconds: Int = SlideTiming.DEFAULT, // time per picture
     val transition: Transition = Transition.FADE
@@ -801,6 +802,20 @@ private fun EditorScreen(
     var transition by remember { mutableStateOf(saved.playback.transition) }
     fun currentPlayback() = SlideshowPlayback(shuffle, slideSeconds, transition)
     val selectedSlide = slides.firstOrNull { it.id == selectedSlideId } ?: slides.firstOrNull()
+    // Slideshow: plays by itself in the preview while the screen isn't touched. Null = not playing.
+    val idlePreview = remember { IdlePreviewState() }
+    val windowInfo = LocalWindowInfo.current
+    if (slideshow) {
+        IdlePreview(
+            state = idlePreview,
+            slideIds = slides.map { it.id },
+            selectedId = selectedSlide?.id,
+            playback = currentPlayback(),
+            // (Dialogs, sheets and the pickers take the focus away from this window.)
+            allowed = busy == null && !repositioning && windowInfo.isWindowFocused,
+            activity = name // typing counts as being busy too
+        )
+    }
 
     // The preview plays the master frames: of the new pick, or of what the widget uses now.
     // A slideshow shows the picture picked in its grid.
@@ -808,17 +823,19 @@ private fun EditorScreen(
     val master = if (slideshow) selectedSlide?.master else shownGif?.master
     // (A slideshow keeps the old picture until the tapped one is ready, so it goes straight from one to
     // the other with its transition.)
+    val playedMaster = slides.firstOrNull { it.id == idlePreview.slideId }?.master ?: master
     val played = rememberPlayedFrame(
-        master?.let { framesDir(it.version) }, master, maxSidePx = 1080, if (slideshow) 1f else speed, fpsCap,
+        playedMaster?.let { framesDir(it.version) }, playedMaster, maxSidePx = 1080, if (slideshow) 1f else speed, fpsCap,
         reuseBitmaps = !slideshow, keepWhileLoading = slideshow
     )
     val image = played.image
     // Slideshow: which picture each shown image is, so the old one keeps its own crop while it goes away.
-    val imageSlides = remember { HashMap<ImageBitmap, Long>() }
+    // (Only the last few: they're big pictures, and the idle preview goes through them endlessly.)
+    val imageSlides = remember { LinkedHashMap<ImageBitmap, Long>() }
     if (slideshow && image != null) {
         slides.firstOrNull { framesDir(it.id) == played.dir }?.let {
-            if (imageSlides.size > 40) imageSlides.clear()
             imageSlides[image] = it.id
+            while (imageSlides.size > 4) imageSlides.remove(imageSlides.keys.first())
         }
     }
 
@@ -1205,6 +1222,7 @@ private fun EditorScreen(
     }
 
     Scaffold(
+        modifier = if (slideshow) Modifier.wakesIdlePreview(idlePreview) else Modifier,
         topBar = {
             TopAppBar(
                 title = {
@@ -1267,8 +1285,9 @@ private fun EditorScreen(
                             cropCenter = newCenter
                         },
                         repositioning = repositioning,
-                        canReposition = image != null && busy == null,
-                        onStartReposition = { startReposition() },
+                        canReposition = image != null && busy == null && idlePreview.slideId == null,
+                        // (Right after the idle preview, its last picture can still be the one on screen.)
+                        onStartReposition = { if (!slideshow || played.dir == master?.let { framesDir(it.version) }) startReposition() },
                         onEndReposition = { keep -> endReposition(keep) },
                         // Shows the corners the widget will really have (square on Android 8-11 when switched off).
                         squareCorners = shape == null && WidgetSizes.needsRoundedFrames &&
@@ -1279,7 +1298,12 @@ private fun EditorScreen(
                             (it * 1000 / (if (drawnShape?.turnsWhole == true) 1f else speed)).roundToInt()
                         },
                         // Slideshow: tapping another picture changes it like the widget does (slow ones just switch).
-                        transition = if (SlideTiming.isSlow(slideSeconds)) Transition.NONE else transition,
+                        // Coming back from the idle preview is always a fade.
+                        transition = when {
+                            idlePreview.fadingBack -> Transition.FADE
+                            SlideTiming.isSlow(slideSeconds) -> Transition.NONE
+                            else -> transition
+                        },
                         slideCrop = if (!slideshow) null else { shown ->
                             // How this picture is placed: its own Reposition, or the slideshow's Fit / Fill, centered.
                             slides.firstOrNull { it.id == imageSlides[shown] }?.let { slide ->
@@ -1549,6 +1573,7 @@ private fun EditorScreen(
                             },
                             onTransition = {
                                 transition = it
+                                idlePreview.fadingBack = false // show the new transition, not the fade back
                                 // Show it: the preview moves on to the next picture with the new transition.
                                 if (it != Transition.NONE && slides.size > 1) {
                                     val index = slides.indexOfFirst { slide -> slide.id == selectedSlide?.id }
