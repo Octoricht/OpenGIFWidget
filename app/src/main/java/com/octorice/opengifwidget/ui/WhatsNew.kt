@@ -154,12 +154,12 @@ object WhatsNew {
 // The user's pictures
 
 /** One of the user's widgets, played from its master frames (uncropped). */
-private class DemoGif(val dir: File, val frames: FrameSet)
+internal class DemoGif(val dir: File, val frames: FrameSet)
 
-private class DemoPictures(val gifs: List<DemoGif>, val stills: List<File>)
+internal class DemoPictures(val gifs: List<DemoGif>, val stills: List<File>)
 
 /** The user's widgets' pictures: animations first; still pictures (slideshows' too) for the slideshow page. */
-private fun loadDemoPictures(context: Context): DemoPictures {
+internal fun loadDemoPictures(context: Context): DemoPictures {
     val gifs = mutableListOf<DemoGif>()
     val stills = mutableListOf<File>()
     for (id in GifWidgetProvider.allWidgetIds(context).sorted()) {
@@ -365,7 +365,7 @@ private val PALETTES = listOf(
 )
 
 /** The picture covering [rect] (Fill, centered), or a moving gradient. Clip it yourself. */
-private fun DrawScope.drawPicture(image: ImageBitmap?, rect: Rect, timeMs: Long, palette: Int = 0) {
+internal fun DrawScope.drawPicture(image: ImageBitmap?, rect: Rect, timeMs: Long, palette: Int = 0) {
     if (image == null) {
         val w = rect.width
         val shift = w * 2 * ((timeMs % 2600) / 2600f)
@@ -393,7 +393,7 @@ private fun DrawScope.drawPicture(image: ImageBitmap?, rect: Rect, timeMs: Long,
 }
 
 @Composable
-private fun rememberDemoFrame(gif: DemoGif?): ImageBitmap? =
+internal fun rememberDemoFrame(gif: DemoGif?): ImageBitmap? =
     rememberFramePlayer(gif?.dir, gif?.frames, maxSidePx = 420)
 
 // ---------------------------------------------------------------------------------------------
@@ -912,7 +912,7 @@ private fun SlideshowDemo(stills: List<File>) {
 // Tap to open an app
 
 /** The apps in the tray: a few real ones from this phone, and the one that gets picked (a messaging app if there is one). */
-private class DemoApps(val icons: List<ImageBitmap>, val chosen: Int, val label: String)
+internal class DemoApps(val icons: List<ImageBitmap>, val chosen: Int, val label: String)
 
 private val MESSAGING = listOf(
     "jp.naver.line", "whatsapp", "telegram", "org.thoughtcrime", "com.facebook.orca", "discord",
@@ -920,7 +920,7 @@ private val MESSAGING = listOf(
 )
 
 /** Up to 16 launcher apps (icons only for those), or null if none can be read. */
-private fun loadDemoApps(context: Context): DemoApps? {
+internal fun loadDemoApps(context: Context): DemoApps? {
     val pm = context.packageManager
     val intent = android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_LAUNCHER)
     @Suppress("DEPRECATION")

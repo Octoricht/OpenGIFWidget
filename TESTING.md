@@ -69,6 +69,9 @@ Real devices that can't be emulated: Samsung (One UI), Xiaomi (MIUI/HyperOS), On
 - [ ] What's new: install 1.0, add widgets, update to 1.1: the sheet opens once with your own pictures in the
   drawings; close it, reopen the app: gone. Fresh install of 1.1: never shows. Settings > About reopens it
 
+- [ ] Resize help and the "Make it any size" tip: the drawing plays one of your own GIFs (open it a few times: it's a
+  random one), or a moving gradient while no widget has a picture
+
 ## Extra per device
 - **API 26**: add a JPEG photo taken in portrait (EXIF rotation via the old decoder); add a video (slow path, progress + Cancel);
   New widget / New slideshow open at the top (not scrolled down to "Rounded corners")
@@ -77,6 +80,16 @@ Real devices that can't be emulated: Samsung (One UI), Xiaomi (MIUI/HyperOS), On
 - **Tablet**: main screen shows 3-4 columns; editor content stays centered and not stretched
 - **Foldable**: open the editor folded, unfold mid-edit: the preview and crop keep working
 - **Low RAM**: create an AVD with 1 GB RAM (Device Manager > edit > Advanced > RAM): big GIFs still add without crashing the launcher
+
+- **Xiaomi with HyperOS 4** (home screen app 8.x: check with `adb shell dumpsys package com.miui.home`):
+  - GIF plays at its real speed, and a speed change in the editor shows right away
+  - CD + spin, with a picture and with a GIF: it starts turning at once; changing the spin speed and the
+    playback speed applies without restarting the phone
+  - Resize help and the "Make it any size" tip say "Adjust size"; growing into an icon is blocked (that's HyperOS)
+  - Their drawing: the widget bumps into two apps, the apps get moved down, then it grows
+  - Home screen shortcuts permission off, then Add widget: the "No popup?" message shows
+  - Home screen app older than 8.01.02.9261: the "GIFs playing very slowly?" card shows, its button opens
+    "System launcher" in GetApps, and it goes away after updating it
 
 ## Battery killers (real phones)
 - Samsung / Xiaomi / Huawei / OnePlus: leave widgets for a day with battery saver on, then reboot: they should come back.

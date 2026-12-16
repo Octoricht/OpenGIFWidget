@@ -594,11 +594,11 @@ class GifConfigActivity : ComponentActivity() {
      */
     private fun checkMemoryLimit(context: Context, frames: FrameSet, speed: Float, onePicture: Boolean = false) {
         val fpsCap = AppSettings.getFpsCap(context)
-        val newCost = UsageHealth.widgetCost(frames, speed, fpsCap, onePicture).first
+        val newCost = UsageHealth.widgetCost(context, frames, speed, fpsCap, onePicture).first
         val oldCost = WidgetStore.getGif(context, appWidgetId)?.frames
             ?.let {
                 UsageHealth.widgetCost(
-                    it, WidgetStore.getSpeed(context, appWidgetId), fpsCap, SlowSlideshow.isSlow(context, appWidgetId)
+                    context, it, WidgetStore.getSpeed(context, appWidgetId), fpsCap, SlowSlideshow.isSlow(context, appWidgetId)
                 ).first
             } ?: 0L
         if (newCost <= oldCost) return

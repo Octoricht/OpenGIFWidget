@@ -271,6 +271,13 @@ object WidgetStore {
     fun getFramesSpin(context: Context, appWidgetId: Int): Float? =
         prefs(context).let { if (it.contains("fit_spin_$appWidgetId")) it.getFloat("fit_spin_$appWidgetId", 4f) else null }
 
+    /** Flips between true and false every time it's asked: see widget_spin_shift.xml (HyperOS 4 only). */
+    fun flipSpinShift(context: Context, appWidgetId: Int): Boolean {
+        val shifted = !prefs(context).getBoolean("spin_shift_$appWidgetId", false)
+        prefs(context).edit { putBoolean("spin_shift_$appWidgetId", shifted) }
+        return shifted
+    }
+
     /**
      * "Make the CD spin": seconds per turn, or null when off. Only used with a shape that can spin
      * (see WidgetShape.spins); other shapes ignore it.

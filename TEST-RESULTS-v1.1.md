@@ -144,6 +144,26 @@ afterwards are listed at the end. Every fix builds; they still need a check on t
 
 ---
 
+## HyperOS 4 (2026-12-16, Xiaomi 2602EPTC0G, HyperOS 4.0.6, Android 17)
+Tested with a separate copy of the app (own package id). Frame rates are counted from screen recordings.
+
+| What | Result |
+|---|---|
+| GIF, home screen app 8.01.02.9248 | 1 change every 3.0 s (the "1 FPS" bug) |
+| Same widget, home screen app 8.01.02.9261 | 27-28 fps |
+| 20 fps test GIF / 33 ms test GIF (9261) | 19 fps / 27 fps |
+| Speed 0.25x on a widget already placed | 118 ms per frame (120 expected) |
+| Resize 2x2 to 4x2 | works, frames remade, still 27 fps |
+| Resize into an icon or another widget | blocked by HyperOS, no message |
+
+- **Fixed:** the spinning CD stood still (test app); now 4.0 s and 1.0 s per turn as set, and speed changes apply at once.
+- **Fixed:** Add widget did nothing after its permission popup timed out (it denies itself after ~5 s); the hint shows now.
+- **Fixed:** resize help and tip didn't mention "Adjust size" or blocked cells.
+- **New:** card asking to update the home screen app while it has the 3-second bug.
+- Pixel emulator (API 37) checked again: GIF, CD spin, resize and resize help unchanged.
+- **Not tested:** OnePlus and Samsung (not connected), HyperOS 3, the new build on the broken 9248 home screen (the phone
+  updated itself), the release (R8) build.
+
 ## Not tested (and why)
 - **Nova Launcher** (API 34): needs a Google sign-in on the emulator, which only you can do.
 - **API 30**: the emulator's system file picker froze (ignored every tap and key), so no picture could be

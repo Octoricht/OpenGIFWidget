@@ -19,6 +19,8 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
+        <!-- Xiaomi's home screen app: its version tells how it draws widgets (see XiaomiHome). -->
+        <package android:name="com.miui.home" />
     </queries>
 
     <application

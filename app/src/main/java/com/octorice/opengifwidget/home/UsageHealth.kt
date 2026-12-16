@@ -10,6 +10,7 @@ import com.octorice.opengifwidget.gif.FrameLimits
 import com.octorice.opengifwidget.gif.FrameSet
 import com.octorice.opengifwidget.widget.GifWidgetProvider
 import com.octorice.opengifwidget.widget.SlowSlideshow
+import com.octorice.opengifwidget.widget.XiaomiHome
 import com.octorice.opengifwidget.widget.Playback
 import kotlin.math.roundToInt
 
@@ -84,7 +85,7 @@ object UsageHealth {
             .filter { it != appWidgetId }
             .sumOf { id ->
                 WidgetStore.getGif(context, id)?.frames
-                    ?.let { widgetCost(it, WidgetStore.getSpeed(context, id), fpsCap, SlowSlideshow.isSlow(context, id)).first } ?: 0L
+                    ?.let { widgetCost(context, it, WidgetStore.getSpeed(context, id), fpsCap, SlowSlideshow.isSlow(context, id)).first } ?: 0L
             }
     }
 
@@ -92,14 +93,16 @@ object UsageHealth {
      * Launcher memory and flips per second of one widget, with this speed and FPS cap.
      * A shaped widget also shows its mask as the background layer: one more frame.
      * A spinning disc shows its light on top as well: one more again.
+     * HyperOS 4 needs the disc's frames twice (see GifWidgetProvider.addSpinningDisc).
      * [onePicture]: a slow slideshow, which only ever shows one of its pictures (and never flips).
      */
-    fun widgetCost(frames: FrameSet, speed: Float, fpsCap: Int, onePicture: Boolean = false): Pair<Long, Float> {
+    fun widgetCost(context: Context, frames: FrameSet, speed: Float, fpsCap: Int, onePicture: Boolean = false): Pair<Long, Float> {
         val frameBytes = frames.width.toLong() * frames.height * 4
         val maskBytes = (if (frames.masked) frameBytes else 0L) + (if (frames.turning) frameBytes else 0L)
-        if (frames.frameCount <= 1 || onePicture) return frameBytes + maskBytes to 0f // a still picture doesn't flip
+        val copies = if (frames.turning && XiaomiHome.isRewritten(context)) 2 else 1
+        if (frames.frameCount <= 1 || onePicture) return frameBytes * copies + maskBytes to 0f // a still picture doesn't flip
         val plan = Playback.plan(frames.frameCount, frames.intervalMs, speed, fpsCap)
-        return plan.frames.size * frameBytes + maskBytes to 1000f / plan.intervalMs
+        return plan.frames.size * frameBytes * copies + maskBytes to 1000f / plan.intervalMs
     }
 
     fun evaluate(context: Context, widgets: List<WidgetSummary>): Health {
@@ -107,7 +110,7 @@ object UsageHealth {
         val maxFps = AppSettings.maxFpsCap(context)
 
         val costs = widgets.mapNotNull { widget ->
-            widget.gif?.frames?.let { widget.appWidgetId to widgetCost(it, widget.speed, fpsCap, widget.slowSlideshow) }
+            widget.gif?.frames?.let { widget.appWidgetId to widgetCost(context, it, widget.speed, fpsCap, widget.slowSlideshow) }
         }
         val memory = costs.sumOf { it.second.first }
         val flips = costs.sumOf { it.second.second.toDouble() }.roundToInt()
@@ -115,7 +118,7 @@ object UsageHealth {
         // What a lower cap would save (only worth suggesting if there is a lower option).
         val lowerCap = AppSettings.FPS_CAP_OPTIONS.filter { it < fpsCap }.maxOrNull()?.let { minOf(it, 15) }
         val memoryAtLowerCap = if (lowerCap == null) memory else widgets.sumOf { widget ->
-            widget.gif?.frames?.let { widgetCost(it, widget.speed, lowerCap, widget.slowSlideshow).first } ?: 0L
+            widget.gif?.frames?.let { widgetCost(context, it, widget.speed, lowerCap, widget.slowSlideshow).first } ?: 0L
         }
 
         // Colors follow the panel's RAM bar (which ends at the hard limit), so they always agree.

@@ -284,8 +284,8 @@ open class GifWidgetProvider : AppWidgetProvider() {
 
             val seconds = Spin.closestChoice(WidgetStore.getSpin(context, appWidgetId) ?: Spin.DEFAULT_SECONDS_PER_TURN)
             val spinner = RemoteViews(context.packageName, SPINNERS.getValue(seconds))
-            if (frames.frameCount == 1) {
-                spinner.addView(R.id.widget_spinner, picture(FrameProvider.frameUri(context, appWidgetId, frames.version, 0)))
+            fun disc() = if (frames.frameCount == 1) {
+                picture(FrameProvider.frameUri(context, appWidgetId, frames.version, 0))
             } else {
                 val plan = Playback.plan(
                     frames.frameCount, frames.intervalMs,
@@ -296,7 +296,18 @@ open class GifWidgetProvider : AppWidgetProvider() {
                     player.addView(R.id.widget_spin_frames, picture(FrameProvider.frameUri(context, appWidgetId, frames.version, index)))
                 }
                 player.setInt(R.id.widget_spin_frames, "setFlipInterval", plan.intervalMs)
-                spinner.addView(R.id.widget_spinner, player)
+                player
+            }
+            spinner.addView(R.id.widget_spinner, disc())
+            // HyperOS 4 only turns the disc when it flips to a DIFFERENT child, so there it gets two equal
+            // ones and starts by showing the second. It also needs a fresh place on every redraw, or it
+            // keeps the old speeds (see widget_spin_shift). Other phones stay at one: it's half the RAM.
+            val rewrittenHome = XiaomiHome.isRewritten(context)
+            if (rewrittenHome) {
+                spinner.addView(R.id.widget_spinner, disc())
+                if (WidgetStore.flipSpinShift(context, appWidgetId)) {
+                    views.addView(R.id.widget_still, RemoteViews(context.packageName, R.layout.widget_spin_shift))
+                }
             }
             // "Showing" its only child starts the turning right away. After that it flips to that same child
             // every now and then, on a whole turn, which starts it again if the launcher ever stopped it
@@ -304,7 +315,7 @@ open class GifWidgetProvider : AppWidgetProvider() {
             val turnMs = (seconds * 1000).toInt()
             val turns = (SPIN_RESTART_MS + turnMs - 1) / turnMs
             spinner.setInt(R.id.widget_spinner, "setFlipInterval", turns * turnMs - SPIN_RESTART_EARLY_MS)
-            spinner.setDisplayedChild(R.id.widget_spinner, 0)
+            spinner.setDisplayedChild(R.id.widget_spinner, if (rewrittenHome) 1 else 0)
             views.addView(R.id.widget_still, spinner)
 
             val light = picture(FrameProvider.shineUri(context, appWidgetId, frames.version))

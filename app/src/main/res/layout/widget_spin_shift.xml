@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    An invisible dot added before a spinning disc on every other redraw, only on HyperOS 4. Its home screen
+    reuses the view it finds at the same place and keeps that view's old speed; moving the disc one place
+    makes it start fresh. It must be "visible" with a real size: hidden views don't count as a place.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="1dp"
+    android:layout_height="1dp" />

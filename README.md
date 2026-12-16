@@ -82,6 +82,10 @@ To remove a widget, long-press it on your home screen and choose **Remove**.
 
 - If you use GIFs with transparent background, they can sit in your home screen like assets! (Just like the Steamboat Willie in the v1.0 showcase)
 - **A widget stopped animating?** Some phones stop apps in the background to save battery. See **Settings → Reliability** in the app for your phone brand's setting.
+- **Xiaomi, Redmi or POCO on HyperOS 4:**
+  - **GIFs change only every 3 seconds?** That's a bug in the first HyperOS 4 home screen, and Xiaomi has fixed it. Open [this GetApps page](https://global.app.mi.com/details?id=com.miui.home) on your phone and tap **Update** (version 8.01.02.9261 is known to work). Don't search for it in GetApps: that only shows other launchers. If the button says **Installed**, the update isn't out for your phone yet.
+  - **Resizing:** long-press the widget, tap **Adjust size**, then drag its edges. It only grows into empty space, so move icons out of the way first.
+  - **"Add widget" does nothing?** Allow **Home screen shortcuts** in App info → Other permissions.
 - **Home screen feels slow?** Tap the header on the main screen. It shows how much RAM your widgets use and what you can do about it.
 - **Lower FPS = less battery and RAM.** Most GIFs look great at 15–24 fps.
   

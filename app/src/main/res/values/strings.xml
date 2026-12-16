@@ -18,6 +18,13 @@
     <string name="home_no_popup_how">Show me how</string>
     <string name="home_how_to_add_title">Add it from your home screen</string>
     <string name="home_how_to_add_steps">1. Long-press an empty spot on your home screen\n2. Tap Widgets\n3. Find OpenGIFWidget and drag it onto the screen</string>
+    <!-- Card on the main screen, only with a HyperOS 4 home screen that ignores widget speeds. -->
+    <string name="xiaomi_update_title">GIFs playing very slowly?</string>
+    <string name="xiaomi_update_text">It\'s a bug in your phone\'s home screen, not your GIFs. Xiaomi fixed it in an update.</string>
+    <string name="xiaomi_update_button">Get the update</string>
+    <!-- "Update" and "Installed" are the green button's names in GetApps. -->
+    <string name="xiaomi_update_hint">On the page that opens, tap the green Update button. If it says Installed, the update isn\'t out for your phone yet: try again in a few days.</string>
+    <string name="xiaomi_update_no_store">GetApps didn\'t open. Check for a system update in your phone\'s Settings instead.</string>
     <!-- Xiaomi phones only, under the steps above. -->
     <string name="home_how_to_add_xiaomi">On Xiaomi, Redmi and POCO, the popup may be blocked. To allow it: App info › Other permissions › Home screen shortcuts.</string>
     <string name="home_got_it">Got it</string>
@@ -382,13 +389,19 @@
     <string name="resize_step_hold">Touch and hold your widget, then let go.</string>
     <string name="resize_step_drag_dots">Drag the dots on the frame around it.</string>
     <string name="resize_step_drag_edges">Drag the edges of the frame around it.</string>
+    <!-- HyperOS 4 (Xiaomi): "Adjust size" is the exact name of its menu item. -->
+    <string name="resize_step_make_room">Move the apps next to your widget out of the way.</string>
+    <string name="resize_step_adjust_size">Touch and hold your widget, then tap \"Adjust size\".</string>
     <string name="resize_step_done">Tap an empty spot to finish.</string>
     <string name="resize_help_adjusts">Your picture adjusts to the new size by itself.</string>
     <string name="resize_trouble">Nothing happens? Your home screen layout may be locked: look for \"Lock layout\" in your home screen settings.</string>
     <string name="resize_trouble_samsung">Nothing happens? Turn off Lock Home screen layout in Settings &gt; Home screen.</string>
+    <string name="resize_trouble_xiaomi">Stays the same size? An app or another widget is still in the way. An empty page always works.</string>
     <string name="resize_demo_description">A finger holds a widget, then drags its edge to make it wider</string>
+    <string name="resize_demo_description_xiaomi">A widget can\'t grow because two apps are in the way. A finger moves the apps down, then makes the widget wider</string>
     <string name="resize_tip_title">Make it any size</string>
     <string name="resize_tip_text">Touch and hold your widget on the home screen, then drag its edges.</string>
+    <string name="resize_tip_text_xiaomi">Touch and hold your widget on the home screen, tap \"Adjust size\", then drag its edges into empty space.</string>
     <string name="resize_tip_how">Show me how</string>
     <string name="resize_tip_got_it">Got it</string>
 

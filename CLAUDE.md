@@ -248,7 +248,12 @@ RemoteViews can't play GIFs directly, so:
     `advance` + full redraw (the new picture gets its full time).
 - Resizing (`ui/ResizeHelp.kt`): apps can't resize placed widgets, so the app explains it. Editor: a "How do I resize
   my widget?" link under the preview opens `ResizeHelpSheet` (looping `ResizeDemo` drawing + 3 steps worded per brand
-  via `Build.MANUFACTURER`; Samsung gets the "Lock Home screen layout" hint). No size badge on the preview (user removed
+  via `Build.MANUFACTURER`; Samsung gets the "Lock Home screen layout" hint).
+  The drawing (sheet + tip card) plays one of the user's own GIFs, a random one each time (helpers shared with `WhatsNew`:
+  `loadDemoPictures`, `drawPicture`; gradient if there's none), with four
+  of the phone's real app icons around it, on every brand (gray tiles if they can't be read). On HyperOS 4 it tells the user's story instead
+  (`blockedScene`): the drag bumps into two real app icons (red frame, shake, springs back), the finger carries them to the
+  row below, then the same drag works; its steps start with moving the apps. No size badge on the preview (user removed
   it; grid cells can't be read reliably anyway). Main screen: one-time "Make it any size" tip card above the cards once
   a widget has a picture (`AppSettings` `resize_tip_done`). Widget list descriptions say "Resize it any way you like".
 - New widgets default to Fill.
@@ -312,6 +317,20 @@ RemoteViews can't play GIFs directly, so:
   blocks the popup silently until "Home screen shortcuts" is allowed). The popup takes the window focus; if the app still
   has it after 1.5 s, a snackbar "No popup? Add it from your home screen." > "Show me how" opens the steps (+ a Xiaomi
   hint, `isXiaomi()`). Buttons side by side (empty screen, Add widget's two choices) use FlowRow: they stack, never split a word.
+  HyperOS 4 blocks it differently: an empty popup opens and closes at once, so focus coming back within 0.7 s = blocked.
+- HyperOS 4 (`widget/XiaomiHome.kt`, measured on a Xiaomi 2602EPTC0G, Dec 2026): the home screen app (`com.miui.home` 8.x)
+  is rewritten in Flutter/Rust and only imitates RemoteViews. Detected by its versionCode (manifest `<queries>`).
+  - Before 8.01.02.9261 it had no `setFlipInterval`: everything flipped every 3000 ms (the "1 FPS" bug). 9248 = broken,
+    9261 = fixed. No workaround in the app; the main screen shows a red alert card with a circled "i" (user: it must feel important; not a bell) with a "Get the update" button: `openUpdatePage` opens
+    `mimarket://details?id=com.miui.home` (web link: https://global.app.mi.com/details?id=com.miui.home). Never tell people
+    to search GetApps for it: the search only shows other companies' launchers (checked).
+  - It matches views by type + position and reuses them: a flipper inside another view keeps its OLD interval / animation on
+    redraw. Fix: a 1dp VISIBLE view before it on every other redraw (`widget_spin_shift`, `flipSpinShift`); a GONE view,
+    other view ids or setting it from the root don't help. Flippers directly in `widget_gif.xml` are fine.
+  - `inAnimation` only runs when the flipper changes to a DIFFERENT child: the spinning CD gets two equal children and
+    `setDisplayedChild(1)` there (RAM x2, counted in `widgetCost`). Other phones keep one child: never change that for them.
+  - Resize = long-press > "Adjust size". It never pushes icons or widgets away ("Resize blocked"), so nothing happens
+    when the next cell is taken. `maxResize` 2000dp is fine. Apps can't change this; the resize help explains it.
 - Main screen footer (under the widget cards): "OpenGIFWidget <version> · Get updates", same link as Settings > About.
   While the footer sits behind the Add widget button, the button shrinks to a round "+" (`footerUnderButton`).
   The Add widget button is hidden on the empty screen (it has its own two buttons). When the app scrolls to a

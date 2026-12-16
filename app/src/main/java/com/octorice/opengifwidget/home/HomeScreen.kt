@@ -8,6 +8,7 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.snapshotFlow
 import com.octorice.opengifwidget.ui.isXiaomi
+import com.octorice.opengifwidget.widget.XiaomiHome
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
@@ -67,6 +68,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Button
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.TopAppBar
@@ -172,6 +175,10 @@ fun HomeScreen(
     // "What's new": once, the first time the app opens after an update.
     var showWhatsNew by remember { mutableStateOf(WhatsNew.shouldShow(context)) }
 
+    // HyperOS 4's first home screen ignores widget speeds. Checked again whenever the screen comes
+    // back, so the card goes away once the home screen app is updated.
+    val speedBug = remember(refreshKey) { XiaomiHome.ignoresSpeed(context) }
+
     // Read again whenever the screen comes back (e.g. after changing it in Settings).
     var fpsCap by remember(refreshKey) { mutableIntStateOf(AppSettings.getFpsCap(context)) }
 
@@ -208,7 +215,11 @@ fun HomeScreen(
                 val popupShown = withTimeoutOrNull(POPUP_WAIT_MS) {
                     snapshotFlow { windowInfo.isWindowFocused }.first { focused -> !focused }
                 } != null
-                if (popupShown) return@launch
+                // HyperOS blocks it by opening an empty popup that closes at once: the focus comes straight back.
+                val blocked = popupShown && isXiaomi() && withTimeoutOrNull(POPUP_BLINK_MS) {
+                    snapshotFlow { windowInfo.isWindowFocused }.first { focused -> focused }
+                } != null
+                if (popupShown && !blocked) return@launch
                 val result = snackbarHostState.showSnackbar(noPopupMessage, noPopupAction, duration = SnackbarDuration.Long)
                 if (result == SnackbarResult.ActionPerformed) showHowToAdd = true
             }
@@ -282,6 +293,7 @@ fun HomeScreen(
                     highlightId = highlightId,
                     onHighlightDone = { highlightId = null },
                     // Only once a widget has a picture: that's when people wonder how to make it bigger.
+                    showSpeedBug = speedBug,
                     showResizeTip = !resizeTipDone && widgets.orEmpty().any { it.gif != null },
                     onResizeTipHow = { showResizeHelp = true },
                     onResizeTipDone = {
@@ -393,7 +405,55 @@ fun HomeScreen(
 /** How long to wait for the launcher's "Add widget" popup before offering another way. */
 private const val POPUP_WAIT_MS = 1500L
 
+/** A popup that's gone again this fast was blocked: nobody can read and answer it in that time. */
+private const val POPUP_BLINK_MS = 700L
+
 private enum class ScreenState { Loading, Empty, List }
+
+/** The slow-GIFs alert's red: the same strong one in light and dark mode (the theme's dark-mode red is a pale pink). */
+private val AlertRed = Color(0xFFC62828)
+
+/**
+ * "GIFs playing very slowly?": a red alert, because every widget looks broken until the
+ * phone's home screen app is updated. Stays until then (see XiaomiHome).
+ */
+@Composable
+private fun SpeedBugCard(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    var storeMissing by remember { mutableStateOf(false) } // the button found no GetApps to open
+    Surface(color = AlertRed, contentColor = Color.White, shape = RoundedCornerShape(24.dp), modifier = modifier.fillMaxWidth()) {
+        Row(Modifier.padding(16.dp)) {
+            Icon(
+                painterResource(R.drawable.ic_info),
+                contentDescription = null, // the title says it
+                modifier = Modifier.size(32.dp)
+            )
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.xiaomi_update_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(stringResource(R.string.xiaomi_update_text), style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(12.dp))
+                Button(
+                    onClick = { if (!XiaomiHome.openUpdatePage(context)) storeMissing = true },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = AlertRed),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(stringResource(R.string.xiaomi_update_button), fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    stringResource(if (storeMissing) R.string.xiaomi_update_no_store else R.string.xiaomi_update_hint),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+    }
+}
 
 /**
  * "Make it any size": a one-time tip above the cards (people kept asking how to resize widgets).
@@ -414,7 +474,10 @@ private fun ResizeTipCard(onHow: () -> Unit, onGotIt: () -> Unit, modifier: Modi
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    stringResource(R.string.resize_tip_text),
+                    stringResource(
+                        if (XiaomiHome.isRewritten(LocalContext.current)) R.string.resize_tip_text_xiaomi
+                        else R.string.resize_tip_text
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSecondaryContainer
                 )
@@ -482,6 +545,7 @@ private fun WidgetGrid(
     onLongPress: (WidgetSummary) -> Unit,
     highlightId: Int?,
     onHighlightDone: () -> Unit,
+    showSpeedBug: Boolean,
     showResizeTip: Boolean,
     onResizeTipHow: () -> Unit,
     onResizeTipDone: () -> Unit,
@@ -499,7 +563,7 @@ private fun WidgetGrid(
         val index = widgets.indexOfFirst { it.appWidgetId == highlightId }
         // (+1 more while the resize tip sits above the cards.)
         if (highlightId != null && index >= 0) {
-            gridState.animateScrollToItem(index + 1 + (if (showResizeTip) 1 else 0))
+            gridState.animateScrollToItem(index + 1 + (if (showSpeedBug) 1 else 0) + (if (showResizeTip) 1 else 0))
             // Only when the list really moved away from the top (like a swipe would have).
             if (gridState.canScrollBackward) onAutoScroll()
         }
@@ -526,6 +590,11 @@ private fun WidgetGrid(
                 health = health,
                 onClick = onOpenHealth
             )
+        }
+        if (showSpeedBug) {
+            item(key = "speed_bug", span = StaggeredGridItemSpan.FullLine) {
+                SpeedBugCard(Modifier.animateItem())
+            }
         }
         if (showResizeTip) {
             item(key = "resize_tip", span = StaggeredGridItemSpan.FullLine) {
