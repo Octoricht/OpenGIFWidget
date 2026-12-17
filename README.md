@@ -18,7 +18,12 @@ Free, open source, fully offline. No ads, no tracking, no internet permission.
 
 ## Known issues
 
-- **GIFs play very slowly on Xiaomi, Redmi and POCO phones with HyperOS 4** (one picture every 3 seconds): this was a bug in Xiaomi's home screen app, and **Xiaomi has fixed it**. Open [this GetApps page](https://global.app.mi.com/details?id=com.miui.home) on your phone and tap **Update** (version 8.01.02.9261 is known to work). Don't search for it in GetApps: that only shows other launchers. If the button says **Installed**, the update isn't out for your phone yet.
+- **GIFs play very slowly on Xiaomi, Redmi and POCO phones with HyperOS 4** (one picture every 3 seconds): this was a bug in Xiaomi's home screen app, and **Xiaomi has fixed it** (version 8.01.02.9261 is known to work). To update it:
+  - Easiest: tap **Get the update** on the red card in OpenGIFWidget. It opens the right store page on any Xiaomi phone.
+  - Global phones: open **GetApps** → **Me** → **Updates** → **System launcher** → **Update**, or open [this GetApps page](https://global.app.mi.com/details?id=com.miui.home) on your phone (it only works on the phone, where GetApps opens it).
+  - China ROMs: open **应用商店** → **我的** → **应用更新** → **系统桌面** → **更新**.
+
+  Don't search for it in the store: that only shows other launchers. If it says **Installed** and GIFs are still slow, the update isn't out for your phone yet.
 - **"Add widget" popup doesn't appear on Xiaomi, Redmi and POCO:** HyperOS can block it silently. Add the widget from your home screen instead (hold an empty spot → **Widgets** → OpenGIFWidget), or allow it: hold the app icon → **App info** → **Other permissions** → allow **Home screen shortcuts**.
 
 ## Features

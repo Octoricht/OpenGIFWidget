@@ -329,8 +329,11 @@ RemoteViews can't play GIFs directly, so:
   is rewritten in Flutter/Rust and only imitates RemoteViews. Detected by its versionCode (manifest `<queries>`).
   - Before 8.01.02.9261 it had no `setFlipInterval`: everything flipped every 3000 ms (the "1 FPS" bug). 9248 = broken,
     9261 = fixed. No workaround in the app; the main screen shows a red alert card with a circled "i" (user: it must feel important; not a bell) with a "Get the update" button: `openUpdatePage` opens
-    `mimarket://details?id=com.miui.home` (web link: https://global.app.mi.com/details?id=com.miui.home). Never tell people
-    to search GetApps for it: the search only shows other companies' launchers (checked).
+    `mimarket://details?id=com.miui.home` (checked over adb, no SIM needed). Web link
+    https://global.app.mi.com/details?id=com.miui.home is a 404 in a browser: it only works on a global phone, where
+    GetApps catches it (a China-ROM user hit the 404, Dec 2026); app.mi.com doesn't list the launcher either. Manual route
+    (README): GetApps > Me > Updates > System launcher (checked); China: 应用商店 > 我的 > 应用更新 > 系统桌面 (unchecked).
+    Never tell people to search the store for it: the search only shows other companies' launchers (checked).
   - It matches views by type + position and reuses them: a flipper inside another view keeps its OLD interval / animation on
     redraw. Fix: a 1dp VISIBLE view before it on every other redraw (`widget_spin_shift`, `flipSpinShift`); a GONE view,
     other view ids or setting it from the root don't help. Flippers directly in `widget_gif.xml` are fine.
