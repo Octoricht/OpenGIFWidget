@@ -18,9 +18,8 @@ Free, open source, fully offline. No ads, no tracking, no internet permission.
 
 ## Known issues
 
-- **Xiaomi, Redmi and POCO phones (HyperOS):** widgets may animate very slowly (around 1 frame per second), even though the preview inside the app plays fine. This comes from HyperOS's home screen (launcher) slowing down widget animations, not from your GIF or your phone being too weak. It plays smoothly on Pixel, Samsung and OnePlus phones. I'm testing on a Xiaomi phone to look for a fix! In the meantime, using another launcher (like [Lawnchair](https://github.com/LawnchairLauncher/lawnchair)) should work.
+- **GIFs play very slowly on Xiaomi, Redmi and POCO phones with HyperOS 4** (one picture every 3 seconds): this was a bug in Xiaomi's home screen app, and **Xiaomi has fixed it**. Open [this GetApps page](https://global.app.mi.com/details?id=com.miui.home) on your phone and tap **Update** (version 8.01.02.9261 is known to work). Don't search for it in GetApps: that only shows other launchers. If the button says **Installed**, the update isn't out for your phone yet.
 - **"Add widget" popup doesn't appear on Xiaomi, Redmi and POCO:** HyperOS can block it silently. Add the widget from your home screen instead (hold an empty spot → **Widgets** → OpenGIFWidget), or allow it: hold the app icon → **App info** → **Other permissions** → allow **Home screen shortcuts**.
-
 
 ## Features
 
@@ -82,10 +81,7 @@ To remove a widget, long-press it on your home screen and choose **Remove**.
 
 - If you use GIFs with transparent background, they can sit in your home screen like assets! (Just like the Steamboat Willie in the v1.0 showcase)
 - **A widget stopped animating?** Some phones stop apps in the background to save battery. See **Settings → Reliability** in the app for your phone brand's setting.
-- **Xiaomi, Redmi or POCO on HyperOS 4:**
-  - **GIFs change only every 3 seconds?** That's a bug in the first HyperOS 4 home screen, and Xiaomi has fixed it. Open [this GetApps page](https://global.app.mi.com/details?id=com.miui.home) on your phone and tap **Update** (version 8.01.02.9261 is known to work). Don't search for it in GetApps: that only shows other launchers. If the button says **Installed**, the update isn't out for your phone yet.
-  - **Resizing:** long-press the widget, tap **Adjust size**, then drag its edges. It only grows into empty space, so move icons out of the way first.
-  - **"Add widget" does nothing?** Allow **Home screen shortcuts** in App info → Other permissions.
+- **Resizing on Xiaomi, Redmi or POCO (HyperOS 4):** long-press the widget, tap **Adjust size**, then drag its edges. It only grows into empty space, so move icons out of the way first.
 - **Home screen feels slow?** Tap the header on the main screen. It shows how much RAM your widgets use and what you can do about it.
 - **Lower FPS = less battery and RAM.** Most GIFs look great at 15–24 fps.
   

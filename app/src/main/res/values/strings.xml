@@ -132,6 +132,9 @@
     <string name="slideshow_add">Add pictures</string>
     <string name="slideshow_full">%1$d pictures is the most a slideshow can hold.</string>
     <string name="slideshow_too_many">A slideshow holds up to %1$d pictures, so the rest were left out.</string>
+    <!-- The ring in the slideshow editor's title bar, read by TalkBack. -->
+    <string name="slideshow_preview_playing">Preview playing</string>
+    <string name="slideshow_preview_paused">Preview paused</string>
     <string name="slideshow_playback">Playback</string>
     <string name="slideshow_time">Time per picture</string>
     <plurals name="slideshow_seconds">

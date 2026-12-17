@@ -1239,6 +1239,16 @@ private fun EditorScreen(
                         Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.editor_close))
                     }
                 },
+                actions = {
+                    // Only where the preview can play: never while repositioning, or with one picture.
+                    AnimatedVisibility(
+                        visible = slideshow && slides.size >= MIN_SLIDES && !repositioning && busy == null,
+                        enter = fadeIn(),
+                        exit = fadeOut()
+                    ) {
+                        IdlePreviewRing(idlePreview, Modifier.padding(end = 16.dp))
+                    }
+                },
                 // Shorter than the usual 64dp: more room for the settings under the pinned preview.
                 expandedHeight = 48.dp
             )

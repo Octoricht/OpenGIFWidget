@@ -1,14 +1,36 @@
 package com.octorice.opengifwidget.config
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.octorice.opengifwidget.R
 import kotlinx.coroutines.delay
 
 /*
@@ -30,6 +52,10 @@ internal class IdlePreviewState {
     var slideId by mutableStateOf<Long?>(null)
         private set
 
+    /** How long the picture shown now stays (for the ring in the title bar). */
+    var stayMs by mutableIntStateOf(0)
+        private set
+
     /** True right after it stopped: your picture comes back with a fade, whatever the transition is. */
     var fadingBack by mutableStateOf(false)
 
@@ -43,8 +69,9 @@ internal class IdlePreviewState {
     var touches by mutableIntStateOf(0)
         private set
 
-    fun show(id: Long) {
+    fun show(id: Long, stayMs: Int) {
         fadingBack = false
+        this.stayMs = stayMs
         slideId = id
     }
 
@@ -96,11 +123,11 @@ internal fun IdlePreview(
             slideIds.drop(start) + slideIds.take((start - 1).coerceAtLeast(0))
         }
         val order = others + listOfNotNull(selectedId)
-        val stayMs = playback.seconds.coerceAtMost(MAX_SECONDS) * 1000L
+        val stayMs = playback.seconds.coerceAtMost(MAX_SECONDS) * 1000
         while (true) {
             for (id in order) {
-                state.show(id)
-                delay(stayMs)
+                state.show(id, stayMs)
+                delay(stayMs.toLong())
             }
         }
     }
@@ -108,6 +135,61 @@ internal fun IdlePreview(
         if (state.fadingBack) {
             delay(FADE_BACK_MS)
             state.fadingBack = false
+        }
+    }
+}
+
+/**
+ * The sign in the title bar that says the preview plays by itself (not a button). Playing: a play symbol in
+ * a ring that fills up until the next picture. Touched: gray pause bars in an empty ring (user's choice: calm,
+ * nothing moves while you edit).
+ */
+@Composable
+internal fun IdlePreviewRing(state: IdlePreviewState, modifier: Modifier = Modifier) {
+    val playing = state.slideId != null
+    val colors = MaterialTheme.colorScheme
+    val color by animateColorAsState(if (playing) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.6f), tween(300), label = "ring color")
+    val play by animateFloatAsState(if (playing) 1f else 0f, tween(250), label = "play or pause")
+    val filled = remember { Animatable(0f) }
+    LaunchedEffect(state.slideId) {
+        if (state.slideId == null) {
+            filled.animateTo(0f, tween(400))
+        } else {
+            filled.snapTo(0f)
+            filled.animateTo(1f, tween(state.stayMs, easing = LinearEasing))
+        }
+    }
+    val description = stringResource(if (playing) R.string.slideshow_preview_playing else R.string.slideshow_preview_paused)
+    Canvas(modifier.size(26.dp).semantics { contentDescription = description }) {
+        // Drawn on a 26 x 26 grid.
+        val u = size.minDimension / 26f
+        val line = Stroke(2.5f * u, cap = StrokeCap.Round)
+        val corner = Offset(3 * u, 3 * u)
+        val box = Size(20 * u, 20 * u)
+        drawCircle(color.copy(alpha = color.alpha * 0.25f), 10 * u, style = line)
+        if (filled.value > 0.005f) drawArc(color, -90f, 360f * filled.value, false, corner, box, style = line)
+        if (play > 0f) {
+            val triangle = Path().apply {
+                moveTo(11f * u, 9.3f * u)
+                lineTo(11f * u, 16.7f * u)
+                lineTo(16.6f * u, 13f * u)
+                close()
+            }
+            scale(0.6f + 0.4f * play) {
+                val fade = color.copy(alpha = color.alpha * play)
+                drawPath(triangle, fade)
+                drawPath(triangle, fade, style = Stroke(1f * u, join = StrokeJoin.Round)) // soft corners
+            }
+        }
+        if (play < 1f) {
+            scale(1f - 0.4f * play) {
+                for (x in listOf(9.3f, 14.1f)) {
+                    drawRoundRect(
+                        color.copy(alpha = color.alpha * (1f - play)),
+                        Offset(x * u, 9 * u), Size(2.6f * u, 8 * u), CornerRadius(u)
+                    )
+                }
+            }
         }
     }
 }

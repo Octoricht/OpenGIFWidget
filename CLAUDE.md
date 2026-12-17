@@ -236,6 +236,8 @@ RemoteViews can't play GIFs directly, so:
     Reposition button hides. Any touch (seen first, never consumed) always FADES back to the selected picture, whatever
     the transition. Off while repositioning, busy, or when a dialog / sheet has the focus. Count every press and release
     (`touches`): quick taps start and end between two screen refreshes. `imageSlides` keeps only the last 4 big pictures.
+    `IdlePreviewRing` in the title bar is its sign (not a button): playing = play symbol in a ring that fills until the next
+    picture; touched = gray pause bars, empty ring, nothing moving (user's choice). Hidden while repositioning / under 2 pictures.
   - Editor order: pictures, Add pictures, Display, Shape, Playback (`SlideshowPlayback`), Background. Playback sits
     after Shape in BOTH editors (normal: Speed).
 - When tapped (v1.1, `data/WidgetTap.kt`, `config/TapUi.kt`): per widget Edit (default, `tap_<id>` absent) / App
