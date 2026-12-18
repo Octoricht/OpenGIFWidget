@@ -1,5 +1,8 @@
 package com.octorice.opengifwidget.home
 
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -178,6 +181,12 @@ fun HomeScreen(
     // HyperOS 4's first home screen ignores widget speeds. Checked again whenever the screen comes
     // back, so the card goes away once the home screen app is updated.
     val speedBug = remember(refreshKey) { XiaomiHome.ignoresSpeed(context) }
+    // "The app works fine for me" moves it to Settings > Reliability.
+    var speedCardHidden by remember { mutableStateOf(AppSettings.isSpeedCardHidden(context)) }
+    val speedCardHiddenMessage = stringResource(R.string.xiaomi_update_hidden)
+    var gearBounds by remember { mutableStateOf<Rect?>(null) } // where the Settings gear is, for the bloop
+    var bloop by remember { mutableStateOf<Pair<Rect?, Rect>?>(null) } // the card (if seen) and the gear
+    var bloopTime by remember { mutableFloatStateOf(CardBloop.END) }
 
     // Read again whenever the screen comes back (e.g. after changing it in Settings).
     var fpsCap by remember(refreshKey) { mutableIntStateOf(AppSettings.getFpsCap(context)) }
@@ -234,92 +243,134 @@ fun HomeScreen(
     // Makes the big title shrink smoothly into a normal top bar as you scroll.
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
-    Scaffold(
-        modifier = Modifier
-            .fillMaxSize()
-            .nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = {
-            val title: @Composable () -> Unit = {
-                Text(stringResource(R.string.app_name), fontWeight = FontWeight.SemiBold)
-            }
-            val actions: @Composable RowScope.() -> Unit = {
-                IconButton(onClick = onOpenSettings) {
-                    Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings_title))
+    Box(Modifier.fillMaxSize()) {
+        Scaffold(
+            modifier = Modifier
+                .fillMaxSize()
+                .nestedScroll(scrollBehavior.nestedScrollConnection),
+            topBar = {
+                val title: @Composable () -> Unit = {
+                    Text(stringResource(R.string.app_name), fontWeight = FontWeight.SemiBold)
                 }
-            }
-            // Short windows (a phone in landscape, split screen): a compact bar, so the widgets stay visible.
-            val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
-            if (windowHeight < 480.dp) {
-                TopAppBar(title = title, actions = actions, scrollBehavior = scrollBehavior)
-            } else {
-                LargeTopAppBar(title = title, actions = actions, scrollBehavior = scrollBehavior)
-            }
-        },
-        floatingActionButton = {
-            // With no widgets yet, the empty screen has its own two big buttons: just one way to add.
-            if (!widgets.isNullOrEmpty()) AddWidgetButton(
-                open = addMenuOpen,
-                compact = footerUnderButton,
-                onOpen = { addMenuOpen = true },
-                onPick = onAddWidget
-            )
-        },
-        snackbarHost = {
-            // With big text the button goes under the message (beside it, the words would be split up).
-            val bigText = LocalDensity.current.fontScale > 1.3f
-            SnackbarHost(snackbarHostState) { data -> Snackbar(data, actionOnNewLine = bigText) }
-        }
-    ) { innerPadding ->
-        // Fades between "loading", "no widgets" and "the list", instead of jumping.
-        val state = when {
-            widgets == null -> ScreenState.Loading
-            widgets!!.isEmpty() -> ScreenState.Empty
-            else -> ScreenState.List
-        }
-        AnimatedContent(
-            targetState = state,
-            transitionSpec = { fadeIn() togetherWith fadeOut() },
-            label = "home content",
-            modifier = Modifier.padding(innerPadding)
-        ) { target ->
-            when (target) {
-                ScreenState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+                val actions: @Composable RowScope.() -> Unit = {
+                    IconButton(
+                        onClick = onOpenSettings,
+                        modifier = Modifier
+                            .onGloballyPositioned { gearBounds = it.boundsInRoot() }
+                            .graphicsLayer {
+                                val pop = CardBloop.gearScale(bloopTime)
+                                scaleX = pop
+                                scaleY = pop
+                                rotationZ = CardBloop.gearTurn(bloopTime)
+                            }
+                            .background(
+                                if (CardBloop.gearLit(bloopTime)) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                                CircleShape
+                            )
+                    ) {
+                        Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings_title))
+                    }
                 }
-                ScreenState.Empty -> EmptyState(onAddWidget)
-                ScreenState.List -> WidgetGrid(
-                    widgets.orEmpty(), health, fpsCap, onOpenWidget, onOpenHealth = { showHealth = true },
-                    onLongPress = { toRemove = it },
-                    highlightId = highlightId,
-                    onHighlightDone = { highlightId = null },
-                    // Only once a widget has a picture: that's when people wonder how to make it bigger.
-                    showSpeedBug = speedBug,
-                    showResizeTip = !resizeTipDone && widgets.orEmpty().any { it.gif != null },
-                    onResizeTipHow = { showResizeHelp = true },
-                    onResizeTipDone = {
-                        AppSettings.setResizeTipDone(context)
-                        resizeTipDone = true
-                    },
-                    onFooterUnderButton = { footerUnderButton = it },
-                    // The app's own scroll (to a new card) doesn't go through the finger-scroll path that
-                    // shrinks the big title, so shrink it here, the same way a swipe would.
-                    onAutoScroll = {
-                        val bar = scrollBehavior.state
-                        if (bar.heightOffset > bar.heightOffsetLimit) {
-                            animate(bar.heightOffset, bar.heightOffsetLimit, animationSpec = tween(300)) { value, _ ->
-                                bar.heightOffset = value
+                // Short windows (a phone in landscape, split screen): a compact bar, so the widgets stay visible.
+                val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+                if (windowHeight < 480.dp) {
+                    TopAppBar(title = title, actions = actions, scrollBehavior = scrollBehavior)
+                } else {
+                    LargeTopAppBar(title = title, actions = actions, scrollBehavior = scrollBehavior)
+                }
+            },
+            floatingActionButton = {
+                // With no widgets yet, the empty screen has its own two big buttons: just one way to add.
+                if (!widgets.isNullOrEmpty()) AddWidgetButton(
+                    open = addMenuOpen,
+                    compact = footerUnderButton,
+                    onOpen = { addMenuOpen = true },
+                    onPick = onAddWidget
+                )
+            },
+            snackbarHost = {
+                // With big text the button goes under the message (beside it, the words would be split up).
+                val bigText = LocalDensity.current.fontScale > 1.3f
+                SnackbarHost(snackbarHostState) { data -> Snackbar(data, actionOnNewLine = bigText) }
+            }
+        ) { innerPadding ->
+            // Fades between "loading", "no widgets" and "the list", instead of jumping.
+            val state = when {
+                widgets == null -> ScreenState.Loading
+                widgets!!.isEmpty() -> ScreenState.Empty
+                else -> ScreenState.List
+            }
+            AnimatedContent(
+                targetState = state,
+                transitionSpec = { fadeIn() togetherWith fadeOut() },
+                label = "home content",
+                modifier = Modifier.padding(innerPadding)
+            ) { target ->
+                when (target) {
+                    ScreenState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                    ScreenState.Empty -> EmptyState(onAddWidget)
+                    ScreenState.List -> WidgetGrid(
+                        widgets.orEmpty(), health, fpsCap, onOpenWidget, onOpenHealth = { showHealth = true },
+                        onLongPress = { toRemove = it },
+                        highlightId = highlightId,
+                        onHighlightDone = { highlightId = null },
+                        // Only once a widget has a picture: that's when people wonder how to make it bigger.
+                        showSpeedBug = speedBug && !speedCardHidden,
+                        onSpeedBugFine = { cardBounds ->
+                            AppSettings.setSpeedCardHidden(context)
+                            speedCardHidden = true
+                            val gear = gearBounds
+                            if (gear != null) {
+                                bloop = cardBounds to gear
+                            } else {
+                                scope.launch { snackbarHostState.showSnackbar(speedCardHiddenMessage, duration = SnackbarDuration.Long) }
+                            }
+                        },
+                        showResizeTip = !resizeTipDone && widgets.orEmpty().any { it.gif != null },
+                        onResizeTipHow = { showResizeHelp = true },
+                        onResizeTipDone = {
+                            AppSettings.setResizeTipDone(context)
+                            resizeTipDone = true
+                        },
+                        onFooterUnderButton = { footerUnderButton = it },
+                        // The app's own scroll (to a new card) doesn't go through the finger-scroll path that
+                        // shrinks the big title, so shrink it here, the same way a swipe would.
+                        onAutoScroll = {
+                            val bar = scrollBehavior.state
+                            if (bar.heightOffset > bar.heightOffsetLimit) {
+                                animate(bar.heightOffset, bar.heightOffsetLimit, animationSpec = tween(300)) { value, _ ->
+                                    bar.heightOffset = value
+                                }
                             }
                         }
-                    }
+                    )
+                }
+            }
+            // While the two choices are showing, a tap anywhere else just closes them.
+            if (addMenuOpen) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .pointerInput(Unit) { detectTapGestures { addMenuOpen = false } }
                 )
             }
         }
-        // While the two choices are showing, a tap anywhere else just closes them.
-        if (addMenuOpen) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .pointerInput(Unit) { detectTapGestures { addMenuOpen = false } }
+        // "The app works fine for me": the card flies up into a bubble under the gear (CardBloop).
+        bloop?.let { (card, gear) ->
+            CardBloop.Overlay(
+                card = card,
+                gear = gear,
+                text = stringResource(R.string.xiaomi_update_moved_bubble),
+                spoken = stringResource(R.string.xiaomi_update_hidden),
+                cardContent = { SpeedBugCard() },
+                cardColor = AlertRed,
+                onTime = { bloopTime = it },
+                onDone = {
+                    bloop = null
+                    bloopTime = CardBloop.END
+                }
             )
         }
     }
@@ -414,11 +465,13 @@ private enum class ScreenState { Loading, Empty, List }
 private val AlertRed = Color(0xFFC62828)
 
 /**
- * "GIFs playing very slowly?": a red alert, because every widget looks broken until the
- * phone's home screen app is updated. Stays until then (see XiaomiHome).
+ * "GIFs playing very slowly?": a red alert, because every widget looked broken until the
+ * phone's home screen app was updated. Stays until then (see XiaomiHome), unless "The app works fine
+ * for me" ([onWorksFine], main screen only) moves it to Settings > Reliability: since 1.1.3 the app
+ * plays GIFs there as one animated picture, which gets around the bug.
  */
 @Composable
-private fun SpeedBugCard(modifier: Modifier = Modifier) {
+fun SpeedBugCard(onWorksFine: (() -> Unit)? = null, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var storeMissing by remember { mutableStateOf(false) } // the button found no GetApps to open
     Surface(color = AlertRed, contentColor = Color.White, shape = RoundedCornerShape(24.dp), modifier = modifier.fillMaxWidth()) {
@@ -450,6 +503,15 @@ private fun SpeedBugCard(modifier: Modifier = Modifier) {
                     stringResource(if (storeMissing) R.string.xiaomi_update_no_store else R.string.xiaomi_update_hint),
                     style = MaterialTheme.typography.bodySmall
                 )
+                if (onWorksFine != null) {
+                    TextButton(
+                        onClick = onWorksFine,
+                        colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
+                        modifier = Modifier.align(Alignment.End)
+                    ) {
+                        Text(stringResource(R.string.xiaomi_update_works_fine), textAlign = TextAlign.End)
+                    }
+                }
             }
         }
     }
@@ -546,6 +608,7 @@ private fun WidgetGrid(
     highlightId: Int?,
     onHighlightDone: () -> Unit,
     showSpeedBug: Boolean,
+    onSpeedBugFine: (cardBounds: Rect?) -> Unit,
     showResizeTip: Boolean,
     onResizeTipHow: () -> Unit,
     onResizeTipDone: () -> Unit,
@@ -593,7 +656,14 @@ private fun WidgetGrid(
         }
         if (showSpeedBug) {
             item(key = "speed_bug", span = StaggeredGridItemSpan.FullLine) {
-                SpeedBugCard(Modifier.animateItem())
+                var bounds by remember { mutableStateOf<Rect?>(null) }
+                SpeedBugCard(
+                    onWorksFine = { onSpeedBugFine(bounds) },
+                    // No fade when it goes: a copy of it flies to the gear at once (CardBloop).
+                    modifier = Modifier
+                        .animateItem(fadeOutSpec = null)
+                        .onGloballyPositioned { bounds = it.boundsInRoot() }
+                )
             }
         }
         if (showResizeTip) {

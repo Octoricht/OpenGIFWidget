@@ -18,8 +18,8 @@ import java.io.FileNotFoundException
  *
  * It's read-only and only serves frame files: every part of the address must be a number,
  * so nobody can use it to reach any other file. The only exceptions are two fixed words as the last
- * part: "mask" (.../42/1712345/mask), the shape mask saved next to shaped frames, and "shine", the
- * light on top of a spinning disc.
+ * part: "mask" (.../42/1712345/mask), the shape mask saved next to shaped frames, "shine", the
+ * light on top of a spinning disc, and "anim" followed by digits, the frames as one animated picture.
  */
 class FrameProvider : ContentProvider() {
 
@@ -35,12 +35,19 @@ class FrameProvider : ContentProvider() {
         val last = segments.getOrNull(2)
         val isMask = last == MASK
         val isShine = last == SHINE
+        // "anim" + digits only: the frames joined into one animated picture (HyperOS 4).
+        val animationKey = last?.takeIf { it.startsWith(ANIMATION) }?.removePrefix(ANIMATION)
+            ?.takeIf { it.isNotEmpty() && it.all(Char::isDigit) }?.toLongOrNull()
         val index = last?.toIntOrNull()
-        if (segments.size != 3 || appWidgetId == null || version == null || (!isMask && !isShine && (index == null || index < 0))) {
+        if (segments.size != 3 || appWidgetId == null || version == null ||
+            (!isMask && !isShine && animationKey == null && (index == null || index < 0))
+        ) {
             throw FileNotFoundException(uri.toString())
         }
 
-        val file = if (isShine) {
+        val file = if (animationKey != null) {
+            GifStorage.animationFile(context, appWidgetId, version, animationKey)
+        } else if (isShine) {
             GifStorage.shineFile(context, appWidgetId, version)
         } else if (isMask) {
             GifStorage.maskFile(context, appWidgetId, version)
@@ -76,7 +83,17 @@ class FrameProvider : ContentProvider() {
     companion object {
         private const val MASK = "mask"
         private const val SHINE = "shine"
+        private const val ANIMATION = "anim"
 
+        /** One set's frames as a single animated picture (see widget/WidgetAnimation). */
+        fun animationUri(context: Context, appWidgetId: Int, version: Long, key: Long): Uri =
+            Uri.Builder()
+                .scheme("content")
+                .authority("${context.packageName}.frames")
+                .appendPath("$appWidgetId")
+                .appendPath("$version")
+                .appendPath("$ANIMATION$key")
+                .build()
 
         /** The shape mask of a set of shaped frames (see FrameSet.masked). */
         fun maskUri(context: Context, appWidgetId: Int, version: Long): Uri =

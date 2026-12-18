@@ -19,6 +19,10 @@ object FrameFiles {
 
     fun frameFileName(index: Int): String = String.format(Locale.ROOT, "frame_%03d.webp", index)
 
+    /** The frames joined into one animated WebP (see AnimatedWebp). */
+    const val ANIMATION_PREFIX = "anim_"
+    fun animationFileName(key: Long): String = "$ANIMATION_PREFIX$key.webp"
+
     /** Lossy WebP keeps transparency and is several times smaller than PNG. */
     @Suppress("DEPRECATION")
     private val LOSSY_WEBP = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {

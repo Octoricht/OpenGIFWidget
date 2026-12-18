@@ -22,14 +22,42 @@ object XiaomiHome {
     private const val FIRST_REWRITTEN = 800_000_000L // 8.0; HyperOS 3 and older have 4.x to 6.x
     private const val FIRST_WITH_SPEED = 801_029_261L // 8.01.02.9261; 8.01.02.9248 still ignored it
 
-    private fun version(context: Context): Long? = try {
-        PackageInfoCompat.getLongVersionCode(context.packageManager.getPackageInfo(PACKAGE, 0))
+    private fun info(context: Context) = try {
+        context.packageManager.getPackageInfo(PACKAGE, 0)
     } catch (_: PackageManager.NameNotFoundException) {
         null // not a Xiaomi phone
     }
 
-    /** True with HyperOS 4's rewritten home screen. */
-    fun isRewritten(context: Context): Boolean = version(context).let { it != null && it >= FIRST_REWRITTEN }
+    private fun version(context: Context): Long? = info(context)?.let { PackageInfoCompat.getLongVersionCode(it) }
+
+    /**
+     * True with HyperOS 4's rewritten home screen: version 8 or newer. Read two ways, so a build that numbers
+     * itself differently (China ROMs have their own builds) still counts: the version code (8.01.02.9261 =
+     * 801029261), or the first number of the version name ("RELEASE-8.01.02.9261-...").
+     */
+    fun isRewritten(context: Context): Boolean {
+        val info = info(context) ?: return false
+        if (PackageInfoCompat.getLongVersionCode(info) >= FIRST_REWRITTEN) return true
+        val major = info.versionName?.let { Regex("""(\d+)\.""").find(it) }?.groupValues?.get(1)?.toIntOrNull()
+        return major != null && major in 8..99
+    }
+
+    /**
+     * True when HyperOS 4's stock home screen is the one in use (it could be installed while the person uses
+     * another home screen app). It plays animated pictures by itself, so widgets there get one animated WebP
+     * instead of a flipper (see WidgetAnimation): that also gets around [ignoresSpeed]'s 3-second flips.
+     * Forgiving on purpose: when Android doesn't name one default home screen (none chosen yet), the stock one
+     * counts, since that's what a Xiaomi shows then. Only another home screen app chosen as default says no.
+     * (Never for older home screens: a plain picture view there would only show the first frame.)
+     */
+    fun playsAnimatedPictures(context: Context): Boolean {
+        if (!isRewritten(context)) return false
+        val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        val current = context.packageManager.resolveActivity(home, PackageManager.MATCH_DEFAULT_ONLY)
+            ?.activityInfo?.packageName ?: return true
+        // "android" = the chooser: no default picked. Settings' FallbackHome only shows while the phone starts.
+        return current == PACKAGE || current == "android" || current == "com.android.settings"
+    }
 
     /** True while this phone's home screen ignores the speed of widgets: it needs an update. */
     fun ignoresSpeed(context: Context): Boolean =

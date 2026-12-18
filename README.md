@@ -18,7 +18,7 @@ Free, open source, fully offline. No ads, no tracking, no internet permission.
 
 ## Known issues
 
-- **GIFs play very slowly on Xiaomi, Redmi and POCO phones with HyperOS 4** (one picture every 3 seconds): this was a bug in Xiaomi's home screen app, and **Xiaomi has fixed it** (version 8.01.02.9261 is known to work). To update it:
+- **GIFs play very slowly on Xiaomi, Redmi and POCO phones with HyperOS 4** (one picture every 3 seconds): this was a bug in Xiaomi's home screen app. **Since OpenGIFWidget 1.1.3 the app works around it by itself**, so just update the app. Xiaomi has also fixed it (version 8.01.02.9261 is known to work); to update the home screen app too:
   - Easiest: tap **Get the update** on the red card in OpenGIFWidget. It opens the right store page on any Xiaomi phone.
   - Global phones: open **GetApps** → **Me** → **Updates** → **System launcher** → **Update**, or open [this GetApps page](https://global.app.mi.com/details?id=com.miui.home) on your phone (it only works on the phone, where GetApps opens it).
   - China ROMs: open **应用商店** → **我的** → **应用更新** → **系统桌面** → **更新**.

@@ -37,4 +37,11 @@ object AppSettings {
     fun setResizeTipDone(context: Context) {
         prefs(context).edit { putBoolean("resize_tip_done", true) }
     }
+
+    /** "The app works fine for me" on the HyperOS slow-GIFs card: off the main screen (still in Settings). */
+    fun isSpeedCardHidden(context: Context): Boolean = prefs(context).getBoolean("speed_card_hidden", false)
+
+    fun setSpeedCardHidden(context: Context) {
+        prefs(context).edit { putBoolean("speed_card_hidden", true) }
+    }
 }

@@ -24,6 +24,9 @@
     <string name="xiaomi_update_button">Get the update</string>
     <!-- "Update" and "Installed" are the green button's names in GetApps. -->
     <string name="xiaomi_update_hint">On the page that opens, tap the green Update button. If it says Installed, the update isn\'t out for your phone yet: try again in a few days.</string>
+    <string name="xiaomi_update_works_fine">The app works fine for me</string>
+    <string name="xiaomi_update_hidden">Hidden. You can still find it in Settings, under Reliability.</string>
+    <string name="xiaomi_update_moved_bubble">The card lives in here now</string>
     <string name="xiaomi_update_no_store">GetApps didn\'t open. Check for a system update in your phone\'s Settings instead.</string>
     <!-- Xiaomi phones only, under the steps above. -->
     <string name="home_how_to_add_xiaomi">On Xiaomi, Redmi and POCO, the popup may be blocked. To allow it: App info › Other permissions › Home screen shortcuts.</string>

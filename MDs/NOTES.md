@@ -328,7 +328,39 @@ RemoteViews can't play GIFs directly, so:
 - HyperOS 4 (`widget/XiaomiHome.kt`, measured on a Xiaomi 2602EPTC0G, Dec 2026): the home screen app (`com.miui.home` 8.x)
   is rewritten in Flutter/Rust and only imitates RemoteViews. Detected by its versionCode (manifest `<queries>`).
   - Before 8.01.02.9261 it had no `setFlipInterval`: everything flipped every 3000 ms (the "1 FPS" bug). 9248 = broken,
-    9261 = fixed. No workaround in the app; the main screen shows a red alert card with a circled "i" (user: it must feel important; not a bell) with a "Get the update" button: `openUpdatePage` opens
+    9261 = fixed. Workaround (Dec 2026, `widget/WidgetAnimation.kt`): this home screen plays animated WebP pictures by
+    itself, so when it's the home screen IN USE (`XiaomiHome.playsAnimatedPictures`) every animation (GIFs, a GIF on the spinning CD, fast slideshows) is ONE animated WebP in
+    `widget_still` instead of a flipper. `gif/AnimatedWebp` joins the existing frame files (RIFF VP8X/ANIM/ANMF, no
+    re-encoding, "don't blend" so shaped edges don't pile up) into `anim_<key>.webp` next to the frames
+    (`FrameProvider.animationUri`, last path part "anim" + digits); key = CRC of order + durations, so every speed /
+    order is a new address (the home screen caches pictures by address) and older anim files of the set are deleted.
+    Timing (measured with screen recordings): it shows each frame for whole refreshes, rounding UP, and the refreshes
+    wobble ~1-2 ms, so 34 ms frames showed for 50 (1.5x slow) and 66 ms sometimes for 83. `WidgetAnimation.durations`
+    gives each frame whole 60 Hz refreshes that keep the loop's real length, written 4 ms short: exact loop at 30 fps.
+    Decoding was NOT the limit. RAM: ~80 MB less graphics memory than flippers for 3 GIF widgets; ~10% more CPU of one
+    core while on screen, about the same off screen. Other home screens never get this (a normal ImageView shows only
+    the first frame). Slideshows lose their fade there (baking fades = re-encoding blended frames on every
+    Shuffle redraw: too slow; user: fine, a luxury). TESTED on the broken 9248 (Dec 18, launcher rolled back with
+    `adb shell pm uninstall-system-updates com.miui.home`, which RESET the home screen layout and removed all widgets:
+    warn first): GIFs play at full speed. There the launcher's own animations restart every 3 s (CD spin, fades),
+    so while `ignoresSpeed` a plain CD's spin is BAKED (`WidgetFrames.framesSpin(context, shape, spin, speed)`:
+    spin x speed, since playback speed speeds baked frames; refreshIfNeeded/the editor remake on change, and
+    opening the app after the launcher update turns it back into a launcher spin). Baked spin there: untested.
+    Trigger (user's rule: HyperOS 4 + stock home screen, global AND China ROMs, be forgiving): com.miui.home is 8.x
+    by versionCode >= 800000000 OR the first number of its versionName >= 8 (China builds may number differently), and
+    the default HOME is com.miui.home, or none is chosen ("android" chooser / Settings' FallbackHome / null). Only
+    another home screen app chosen as default says no. NEVER for older com.miui.home (4.x-6.x, normal RemoteViews):
+    a plain ImageView there shows only the first frame. Opening the app (MainActivity.onStart updateAll) and reboots
+    redraw everything, so a changed default home screen switches modes then.
+    The red card has "The app works fine for me" (main screen only): hides it (`AppSettings.isSpeedCardHidden`,
+    `speed_card_hidden`); Settings > Reliability always shows `SpeedBugCard()` while `ignoresSpeed` (user's idea, 1.1.3).
+    Hiding plays the "bloop" (`home/CardBloop.kt`, user picked the jelly version over a "watery" one): the list drops
+    the card at once (`animateItem(fadeOutSpec = null)`), a copy on a full-screen layer over the Scaffold squishes,
+    hops in an arc and lands as a bubble "The card lives in here now" under the gear with a jelly wobble, arrow and
+    gear pop (gear lit with primaryContainer), fades at 3.2 s. One ms timeline (`withFrameMillis`), bubble sized from
+    its text, colors red -> onPrimaryContainer (NOT inverseSurface: near-black, muddy mid-flight). Drawn from frame 1
+    (origin 0,0 until measured), or the card blinks out. No gear position = the old snackbar instead.
+    The main screen still shows (on the broken versions) a red alert card with a circled "i" (user: it must feel important; not a bell) with a "Get the update" button: `openUpdatePage` opens
     `mimarket://details?id=com.miui.home` (checked over adb, no SIM needed). Web link
     https://global.app.mi.com/details?id=com.miui.home is a 404 in a browser: it only works on a global phone, where
     GetApps catches it (a China-ROM user hit the 404, Dec 2026); app.mi.com doesn't list the launcher either. Manual route

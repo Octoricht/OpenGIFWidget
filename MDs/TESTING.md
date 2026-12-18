@@ -87,11 +87,17 @@ Real devices that can't be emulated: Samsung (One UI), Xiaomi (MIUI/HyperOS), On
 
 - **Xiaomi with HyperOS 4** (home screen app 8.x: check with `adb shell dumpsys package com.miui.home`):
   - GIF plays at its real speed, and a speed change in the editor shows right away
+  - GIFs, a GIF on a spinning CD and fast slideshows play from ONE animated file (`anim_*.webp` in the widget's
+    frames folder: `adb shell run-as <package> ls files/frames/<id>/<version>`), at the real loop length
+    (record the screen and time one loop), smooth up to 30 fps; a fast slideshow cuts (no fade there)
+  - With another home screen app set as default on the Xiaomi: widgets use the flipper again (no anim file)
   - CD + spin, with a picture and with a GIF: it starts turning at once; changing the spin speed and the
     playback speed applies without restarting the phone
   - Resize help and the "Make it any size" tip say "Adjust size"; growing into an icon is blocked (that's HyperOS)
   - Their drawing: the widget bumps into two apps, the apps get moved down, then it grows
   - Home screen shortcuts permission off, then Add widget: the "No popup?" message shows
+  - Red card: "The app works fine for me" plays the bloop (card hops into a bubble under the gear, no blink at
+    the start, gear pops), also at the largest font size and in landscape; Settings > Reliability still shows it
   - Home screen app older than 8.01.02.9261: the "GIFs playing very slowly?" card shows, its button opens
     "System launcher" in GetApps, and it goes away after updating it
 

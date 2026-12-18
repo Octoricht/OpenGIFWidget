@@ -55,6 +55,13 @@ object GifStorage {
     fun maskFile(context: Context, appWidgetId: Int, version: Long): File =
         File(framesDir(context, appWidgetId, version), FrameFiles.MASK_FILE_NAME)
 
+    /**
+     * A set's frames joined into one animated WebP (HyperOS 4, see widget/WidgetAnimation). [key] says
+     * which frames, in which order and how fast, so each playback gets its own file (and address).
+     */
+    fun animationFile(context: Context, appWidgetId: Int, version: Long, key: Long): File =
+        File(framesDir(context, appWidgetId, version), FrameFiles.animationFileName(key))
+
     /** A picked file waiting to be decoded. Deleted right after. */
     fun importCopyFile(context: Context, appWidgetId: Int): File =
         File(context.cacheDir, "import-$appWidgetId")

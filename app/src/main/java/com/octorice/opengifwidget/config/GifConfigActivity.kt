@@ -556,7 +556,7 @@ class GifConfigActivity : ComponentActivity() {
             val made = WidgetFrames.make(
                 context, appWidgetId, master, settings.scaleMode,
                 settings.cropCenter.x to settings.cropCenter.y, settings.roundCorners, settings.shape, settings.zoom, settings.spin, onProgress,
-                style = settings.style
+                style = settings.style, speed = settings.speed
             )
             try {
                 checkMemoryLimit(context, made, settings.speed)
@@ -879,8 +879,8 @@ private fun EditorScreen(
         saved.gif?.frames == null ||
         customZoom != saved.settings.zoom ||
         (shape != null && currentStyle() != saved.settings.style) ||
-        WidgetFrames.framesSpin(shapeForWidget(shape, currentStyle()), spin) !=
-            WidgetFrames.framesSpin(shapeForWidget(saved.settings.shape, saved.settings.style), saved.settings.spin) ||
+        WidgetFrames.framesSpin(context, shapeForWidget(shape, currentStyle()), spin, speed) !=
+            WidgetFrames.framesSpin(context, shapeForWidget(saved.settings.shape, saved.settings.style), saved.settings.spin, saved.settings.speed) ||
         (customZoom == null && scaleMode != saved.settings.scaleMode) ||
         ((scaleMode == ScaleMode.FILL || customZoom != null) && cropCenter != saved.settings.cropCenter) ||
         shape != saved.settings.shape ||

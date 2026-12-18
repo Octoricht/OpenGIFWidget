@@ -1,5 +1,7 @@
 package com.octorice.opengifwidget.settings
 
+import com.octorice.opengifwidget.home.SpeedBugCard
+import com.octorice.opengifwidget.widget.XiaomiHome
 import com.octorice.opengifwidget.ui.rememberHaptics
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -170,6 +172,8 @@ private fun SettingsScreen(onBack: () -> Unit) {
             SettingsCard { YourShapes() }
 
             SectionTitle(stringResource(R.string.settings_reliability), R.drawable.ic_reliability)
+            // HyperOS 4's slow-GIFs card, also when "The app works fine for me" hid it from the main screen.
+            if (remember { XiaomiHome.ignoresSpeed(context) }) SpeedBugCard()
             SettingsCard {
                 Text(stringResource(R.string.settings_battery_title), style = MaterialTheme.typography.titleMedium)
                 Text(

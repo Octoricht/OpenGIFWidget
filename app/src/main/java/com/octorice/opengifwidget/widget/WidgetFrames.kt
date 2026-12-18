@@ -40,13 +40,14 @@ object WidgetFrames {
         zoom: Float?, // custom zoom (1 = Fill), or null for the Fit / Fill preset in [scaleMode]
         spinSeconds: Float?, // "Make the CD spin": seconds per turn, or null (only used if the shape spins)
         onProgress: (Int, Int) -> Unit = { _, _ -> },
+        speed: Float = WidgetStore.getSpeed(context, appWidgetId), // only for a spin baked on a broken HyperOS 4
         style: ShapeStyle = ShapeStyle.PLAIN // Pixelify / Reverse (only with a shape)
     ): FrameSet = synchronized(lock) {
         // The shape as drawn at this widget's size (a pattern like Dots gets more dots when bigger).
         val shape = WidgetSizes.shapeFor(context, appWidgetId, pickedShape, style)
         val aspect = WidgetSizes.aspectRatio(context, appWidgetId)
-        val spinUsed = spinFor(shape, spinSeconds)
-        val turning = spinUsed != null && shape?.turnsWhole == true // the launcher turns the disc
+        val spinUsed = framesSpin(context, shape, spinSeconds, speed)
+        val turning = spinUsed == LAUNCHER_SPIN // the launcher turns the disc
         // With a shape, frames have the shape's box shape (e.g. square), not the widget's.
         val target = if (shape != null) {
             WidgetSizes.shapeMaxSidePx(context, appWidgetId, shape.aspect)
@@ -76,7 +77,7 @@ object WidgetFrames {
             )
         }
         // Remember the size and shape these frames were made for, to know later if they still fit.
-        WidgetStore.saveFramesFit(context, appWidgetId, target ?: 0, aspect, rounded, shape?.id, zoom, framesSpin(shape, spinSeconds))
+        WidgetStore.saveFramesFit(context, appWidgetId, target ?: 0, aspect, rounded, shape?.id, zoom, spinUsed)
         frames
     }
 
@@ -140,9 +141,21 @@ object WidgetFrames {
     /**
      * What a spin means for the frames: null = none, [LAUNCHER_SPIN] = the launcher turns them (any
      * speed, so changing it never remakes frames), else turned in the frames at this many seconds per turn.
+     * A plain CD is turned by the launcher, except on HyperOS 4's home screen while it still has the 3-second
+     * bug ([XiaomiHome.ignoresSpeed]): it restarts the turn every 3 s there, so the turning is baked into the
+     * frames (played as one animated picture, see WidgetAnimation). Baked at [speed] x the spin, because the
+     * playback speed speeds up baked frames: the disc still turns at the chosen spin speed (and a 1.1 disc's
+     * conversion in refreshIfNeeded gives back that same speed). Once the launcher is updated, opening the
+     * app remakes it as a launcher spin.
      */
-    fun framesSpin(shape: WidgetShape?, spinSeconds: Float?): Float? =
-        spinFor(shape, spinSeconds)?.let { if (shape?.turnsWhole == true) LAUNCHER_SPIN else it }
+    fun framesSpin(context: Context, shape: WidgetShape?, spinSeconds: Float?, speed: Float): Float? =
+        spinFor(shape, spinSeconds)?.let {
+            when {
+                shape?.turnsWhole != true -> it
+                XiaomiHome.ignoresSpeed(context) -> it * speed
+                else -> LAUNCHER_SPIN
+            }
+        }
 
     /**
      * Whether frames get rounded corners cut in: only on Android 8-11 (newer versions round widgets
@@ -188,7 +201,7 @@ object WidgetFrames {
             WidgetStore.saveSpin(context, appWidgetId, Spin.closestChoice(oldSpin / speed))
         }
         val spinSeconds = WidgetStore.getSpin(context, appWidgetId)
-        val spinChanged = framesSpin(cutter, spinSeconds).let { it != oldSpin || (it == LAUNCHER_SPIN) != old.turning }
+        val spinChanged = framesSpin(context, cutter, spinSeconds, speed).let { it != oldSpin || (it == LAUNCHER_SPIN) != old.turning }
 
         val sizeChanged = oldTarget == 0 || newTarget > oldTarget * 1.15 || newTarget < oldTarget * 0.7
         val newAspect = WidgetSizes.aspectRatio(context, appWidgetId)
@@ -205,7 +218,8 @@ object WidgetFrames {
                 makeSlideshow(context, appWidgetId, slides, scaleMode, roundCorners, cutter, style)
             } else {
                 make(
-                    context, appWidgetId, master!!, scaleMode, WidgetStore.getCropCenter(context, appWidgetId), roundCorners, cutter, zoom, spinSeconds, style = style
+                    context, appWidgetId, master!!, scaleMode, WidgetStore.getCropCenter(context, appWidgetId), roundCorners, cutter, zoom, spinSeconds,
+                    style = style, speed = speed
                 )
             }
             WidgetStore.saveGif(context, appWidgetId, gif.copy(frames = frames))

@@ -227,19 +227,33 @@ open class GifWidgetProvider : AppWidgetProvider() {
                         intervalMs = plan.intervalMs
                         flipper = R.id.widget_flipper
                     }
-                    // Add one ImageView per shown frame to the ViewFlipper. We only send the frame's
-                    // address (Uri); the launcher loads the WebP itself through FrameProvider.
-                    for (index in order) {
-                        val frameViews = RemoteViews(context.packageName, frameLayout)
-                        frameViews.setImageViewUri(
-                            R.id.frame_image,
-                            FrameProvider.frameUri(context, appWidgetId, frames.version, index)
-                        )
-                        views.addView(flipper, frameViews)
+                    // HyperOS 4: one animated picture the home screen plays by itself (see WidgetAnimation).
+                    val animation = if (XiaomiHome.playsAnimatedPictures(context)) {
+                        WidgetAnimation.uri(context, appWidgetId, frames.version, order, intervalMs)
+                    } else {
+                        null
                     }
-                    views.setInt(flipper, "setFlipInterval", intervalMs)
-                    showOnlyFlipper(views, flipper)
-                    views.setViewVisibility(R.id.widget_still, View.GONE)
+                    if (animation != null) {
+                        val frameViews = RemoteViews(context.packageName, frameLayout)
+                        frameViews.setImageViewUri(R.id.frame_image, animation)
+                        views.addView(R.id.widget_still, frameViews)
+                        views.setViewVisibility(R.id.widget_still, View.VISIBLE)
+                        showOnlyFlipper(views, null)
+                    } else {
+                        // Add one ImageView per shown frame to the ViewFlipper. We only send the frame's
+                        // address (Uri); the launcher loads the WebP itself through FrameProvider.
+                        for (index in order) {
+                            val frameViews = RemoteViews(context.packageName, frameLayout)
+                            frameViews.setImageViewUri(
+                                R.id.frame_image,
+                                FrameProvider.frameUri(context, appWidgetId, frames.version, index)
+                            )
+                            views.addView(flipper, frameViews)
+                        }
+                        views.setInt(flipper, "setFlipInterval", intervalMs)
+                        showOnlyFlipper(views, flipper)
+                        views.setViewVisibility(R.id.widget_still, View.GONE)
+                    }
                 }
                 // The slow slideshow's timer: (re)set while it's slow, stopped otherwise.
                 if (slow) SlowSlideshow.schedule(context, appWidgetId, WidgetStore.getSlideSeconds(context, appWidgetId))
@@ -284,13 +298,21 @@ open class GifWidgetProvider : AppWidgetProvider() {
 
             val seconds = Spin.closestChoice(WidgetStore.getSpin(context, appWidgetId) ?: Spin.DEFAULT_SECONDS_PER_TURN)
             val spinner = RemoteViews(context.packageName, SPINNERS.getValue(seconds))
+            val plan = Playback.plan(
+                frames.frameCount, frames.intervalMs,
+                speed = WidgetStore.getSpeed(context, appWidgetId), fpsCap = AppSettings.getFpsCap(context)
+            )
+            // HyperOS 4: a GIF on the disc is one animated picture the home screen plays (see WidgetAnimation).
+            val animation = if (frames.frameCount > 1 && XiaomiHome.playsAnimatedPictures(context)) {
+                WidgetAnimation.uri(context, appWidgetId, frames.version, plan.frames, plan.intervalMs)
+            } else {
+                null
+            }
             fun disc() = if (frames.frameCount == 1) {
                 picture(FrameProvider.frameUri(context, appWidgetId, frames.version, 0))
+            } else if (animation != null) {
+                picture(animation)
             } else {
-                val plan = Playback.plan(
-                    frames.frameCount, frames.intervalMs,
-                    speed = WidgetStore.getSpeed(context, appWidgetId), fpsCap = AppSettings.getFpsCap(context)
-                )
                 val player = RemoteViews(context.packageName, R.layout.widget_spin_frames)
                 for (index in plan.frames) {
                     player.addView(R.id.widget_spin_frames, picture(FrameProvider.frameUri(context, appWidgetId, frames.version, index)))
