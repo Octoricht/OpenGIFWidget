@@ -303,8 +303,24 @@ RemoteViews can't play GIFs directly, so:
 - Videos: MediaMetadataRetriever only (no FFmpeg, no audio), extracted at the FPS cap, max 10 s (150 frames max, so never below 15 fps).
 - Input size limits per file: 50 MB (50,000,000 bytes, as Android displays sizes) for images/GIFs, 1 GB for videos.
 - Fully offline: no INTERNET permission, no analytics, no tracking. Media only via photo picker / SAF, no storage permissions.
-- All user-facing text in `strings.xml`. Plurals: ALWAYS `ui/pluralStringResource` (English plural rules), never
-  Compose's own: on Japanese/Chinese/Korean phones that one always picks "other" ("1 widgets").
+- All user-facing text in `strings.xml`. Plurals: ALWAYS `ui/pluralStringResource`, never Compose's own: it uses the
+  plural rules of the language the app is SHOWN in (each `strings.xml` has a `language_tag`), not the phone's
+  (a Japanese phone showing English would always pick "other": "1 widgets").
+- Languages (1.1.4): English (`values`, the default) and Simplified Chinese (`values-zh-rCN`, first version by
+  Bipolar-star-room / 双极星间, PR 1).
+  - **Every change to an English text updates ALL translations in the same change**: new texts get translated, and a text
+    whose MEANING changed gets re-translated (Android can't tell a translation is outdated; it keeps showing the old
+    meaning). A missing translation shows English, so releases never wait for a translator.
+  - Translators are credited in Settings > About > "Special thanks" (`settings/SpecialThanks.kt`: one tile per
+    person, tap = their GitHub profile; the dancing text kaomoji above the title is the user's idea, instead of an icon).
+  - Native speakers' corrections win over ours. `translatable="false"` texts (links, language names) stay out of translations.
+  - Choosing one: Settings > Language (`data/AppLanguage`). Android 13+: it reads / sets the phone's own per-app language
+    (`LocaleManager`; the phone's list comes from `generateLocaleConfig` + `res/resources.properties`). Android 8-12:
+    saved as `language` in the `settings` prefs, applied by `ui/LocalizedActivity` (EVERY activity extends it) and
+    `AppLanguage.wrap(context)` for widget texts made outside an activity.
+  - Adding a language: `values-xx/strings.xml` with its `language_tag`, an `AppLanguage` entry, its `language_name_xx`.
+    Planned: French, then Japanese; Arabic in a bigger update (right-to-left layout). `AppLanguage.chosen` compares only
+    the language, so Traditional Chinese next to Simplified would need the script compared too.
 - Photo picker files are named with numbers ("56.mp4"): `WidgetStore.defaultName` turns digit-only names into
   "GIF" / "Video" / "Picture" (also for old widgets whose saved name is that number).
 

@@ -8,6 +8,7 @@
     <string name="slideshow_widget_description">一个 OpenGIFWidget 幻灯片：主屏幕上最多放 20 张图片。可以任意调整大小。</string>
     <string name="widget_tap_to_choose_slideshow">点按选择图片</string>
     <string name="widget_tap_to_repick">点按并重新选择此文件</string>
+    <string name="language_tag">zh-CN</string>
     <string name="home_add_widget">添加小部件</string>
     <string name="home_add_normal">普通小部件</string>
     <string name="home_add_slideshow">幻灯片</string>
@@ -111,7 +112,7 @@
     <string name="error_slides_skipped">%1$s 和另外 %2$d 张未添加。%3$s</string>
     <string name="slideshow_empty">还没有图片。请至少选择 %1$d 张。</string>
     <string name="slideshow_need_more">再添加至少一张图片：幻灯片需要 %1$d 张或更多。</string>
-    <string name="slideshow_count">第 %1$d 张，共 %2$d 张图片</string>
+    <string name="slideshow_count">已添加 %1$d / %2$d 张图片</string>
     <string name="slideshow_pictures">图片</string>
     <string name="slideshow_reorder_hint">点按图片可在上方查看。长按并拖动可更改顺序。</string>
     <string name="slideshow_pick">为幻灯片选择图片</string>
@@ -222,6 +223,8 @@
     <string name="editor_speed_fps">播放速度约为 %1$d fps。FPS 上限（%2$d）可以在设置中更改。</string>
     <string name="settings_title">设置</string>
     <string name="settings_back">返回</string>
+    <string name="settings_language">语言</string>
+    <string name="settings_language_phone">跟随系统</string>
     <string name="settings_animation">动画</string>
     <string name="settings_fps_cap">FPS 上限</string>
     <string name="settings_fps_cap_description">所有小部件播放的最高速度。较低的值更省电，也能让主屏幕更流畅。更改后会立即更新你的所有小部件。</string>
@@ -237,8 +240,9 @@
     <string name="about_donate_button">在 Ko-fi 上支持我</string>
     <string name="about_updates_message">新版本会在 GitHub 上发布。</string>
     <string name="about_updates_button">获取更新</string>
-    <string name="about_updates_url">https://github.com/Octoricht/OpenGIFWidget/releases</string>
-    <string name="about_donate_url">https://ko-fi.com/octorice</string>
+    <string name="about_special_thanks">特别感谢</string>
+    <string name="about_on_github">GitHub 上的 %1$s</string>
+    <string name="about_credit_zh_cn">将本应用翻译成简体中文</string>
     <string name="about_thanks">感谢你使用我的应用，你们都在吃什么零食呀？嗯嗯嗯……！</string>
     <string name="editor_background">背景</string>
     <string name="editor_shape">形状</string>
@@ -249,7 +253,7 @@
     <string name="shape_chonky_star">胖星星</string>
     <string name="shape_sparkle">闪光</string>
     <string name="shape_scallop">扇贝边</string>
-    <string name="shape_clover">三叶草</string>
+    <string name="shape_clover">四叶草</string>
     <string name="shape_flower">花朵</string>
     <string name="shape_burst">放射形</string>
     <string name="shape_dots">圆点</string>
@@ -260,7 +264,7 @@
     <string name="editor_spin">让 CD 旋转</string>
     <string name="editor_pixelify">像素边缘</string>
     <string name="editor_halftone">半调边缘</string>
-    <string name="editor_reverse">反向播放</string>
+    <string name="editor_reverse">反转</string>
     <string name="pixel_small">小颗粒</string>
     <string name="pixel_medium">中等</string>
     <string name="pixel_chonky">大颗粒</string>

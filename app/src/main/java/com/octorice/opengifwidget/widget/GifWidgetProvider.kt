@@ -18,6 +18,7 @@ import com.octorice.opengifwidget.data.TapAction
 import com.octorice.opengifwidget.data.Transition
 import com.octorice.opengifwidget.data.WidgetTap
 import com.octorice.opengifwidget.data.WidgetTaps
+import com.octorice.opengifwidget.data.AppLanguage
 import com.octorice.opengifwidget.data.WidgetStore
 import com.octorice.opengifwidget.gif.FrameSet
 import com.octorice.opengifwidget.gif.Spin
@@ -144,13 +145,14 @@ open class GifWidgetProvider : AppWidgetProvider() {
             if (frames == null) {
                 // No frames yet: show the placeholder and a hint (and no slideshow timer).
                 SlowSlideshow.cancel(context, appWidgetId)
+                val texts = AppLanguage.wrap(context) // in the language chosen in Settings
                 val label = if (gif == null) {
-                    context.getString(
+                    texts.getString(
                         if (isSlideshow(context, appWidgetId)) R.string.widget_tap_to_choose_slideshow
                         else R.string.widget_tap_to_choose
                     )
                 } else {
-                    context.getString(R.string.widget_tap_to_repick)
+                    texts.getString(R.string.widget_tap_to_repick)
                 }
                 views.setTextViewText(R.id.widget_label, label)
             } else {

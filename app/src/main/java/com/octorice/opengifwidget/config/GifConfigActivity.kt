@@ -11,7 +11,7 @@ import android.os.Build
 import android.os.Bundle
 import android.content.Context
 import android.text.format.Formatter
-import androidx.activity.ComponentActivity
+import com.octorice.opengifwidget.ui.LocalizedActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -95,6 +95,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
@@ -198,7 +199,7 @@ import kotlin.math.roundToInt
  * 2. Choose Fit or Fill (and, for Fill, "Reposition" to choose what stays in view).
  * 3. Save: the widget's own frames are made from the master frames and the widget updates.
  */
-class GifConfigActivity : ComponentActivity() {
+class GifConfigActivity : LocalizedActivity() {
 
     companion object {
         /**
@@ -1038,6 +1039,7 @@ private fun EditorScreen(
 
     // Slideshow: pictures picked in the gallery or Files are added at the end (up to MAX_SLIDES).
     val tooManyMessage = stringResource(R.string.slideshow_too_many, MAX_SLIDES)
+    val resources = LocalResources.current
     fun onSlidesPicked(uris: List<Uri>) {
         if (uris.isEmpty()) return // You closed the picker without choosing.
         val room = MAX_SLIDES - slides.size
@@ -1054,8 +1056,8 @@ private fun EditorScreen(
                     val message = e.friendlyMessage(context)
                     when {
                         wanted.size == 1 -> message // only one picked: it's clear which
-                        result.failedCount == 1 -> context.getString(R.string.error_slide_skipped, result.failedName, message)
-                        else -> context.getString(R.string.error_slides_skipped, result.failedName, result.failedCount - 1, message)
+                        result.failedCount == 1 -> resources.getString(R.string.error_slide_skipped, result.failedName, message)
+                        else -> resources.getString(R.string.error_slides_skipped, result.failedName, result.failedCount - 1, message)
                     }
                 } ?: if (uris.size > room) tooManyMessage else null
             } finally {

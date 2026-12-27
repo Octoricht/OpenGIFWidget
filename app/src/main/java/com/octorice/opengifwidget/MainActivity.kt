@@ -3,7 +3,7 @@ package com.octorice.opengifwidget
 import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import com.octorice.opengifwidget.ui.LocalizedActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
@@ -23,7 +23,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class MainActivity : ComponentActivity() {
+class MainActivity : LocalizedActivity() {
 
     // Goes up by one every time the screen comes back into view, which makes it reload
     // (e.g. after changing a GIF, or adding a widget from the launcher's dialog).

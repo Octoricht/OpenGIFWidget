@@ -55,7 +55,12 @@ Real devices that can't be emulated: Samsung (One UI), Xiaomi (MIUI/HyperOS), On
 - [ ] Dark and light theme (system setting): everything readable
 - [ ] Largest font size (Settings > Display > Font size): buttons and progress text not cut off; "Got it" on the resize tip,
   shape names, When tapped buttons and the health header numbers stay whole
-- [ ] Phone language Japanese (or Chinese/Korean): "1 widget" / "1 frame", never "1 widgets"
+- [ ] Phone language Japanese (or Korean): "1 widget" / "1 frame", never "1 widgets"
+- [ ] Settings > Language: 简体中文 changes every screen right away, also counts ("84 帧", "3 个小部件"); it stays after
+  closing the app; "Same as phone" goes back; the phone's text size is kept
+- [ ] Android 13+: the phone's own App languages page lists OpenGIFWidget, and always agrees with the app's Language row
+- [ ] Android 8-12: an empty widget's "Tap to choose a picture" follows the chosen language
+- [ ] Chinese: nothing cut off in the main screen, both editors, Settings, the guides
 - [ ] Add widget from the app: the launcher's popup shows and no "No popup?" message; on Xiaomi with "Home screen shortcuts"
   blocked: the message shows after a moment, Show me how opens the steps with the Xiaomi hint
 - [ ] Empty main screen, and Add widget's two choices, at the largest display + font size: whole buttons stack, no word split

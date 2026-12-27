@@ -9,6 +9,12 @@
     <string name="widget_tap_to_choose_slideshow">Tap to choose pictures</string>
     <string name="widget_tap_to_repick">Tap and pick this file again</string>
 
+    <!-- The language of THIS file (every translation has its own): plurals follow it (ui/Plurals.kt). -->
+    <string name="language_tag">en</string>
+    <!-- Each language in its own words, so you can find yours whatever the app is showing. -->
+    <string name="language_name_en" translatable="false">English</string>
+    <string name="language_name_zh_cn" translatable="false">简体中文</string>
+
     <!-- Main screen -->
     <string name="home_add_widget">Add widget</string>
     <string name="home_add_normal">Normal widget</string>
@@ -251,6 +257,8 @@
     <!-- Settings screen -->
     <string name="settings_title">Settings</string>
     <string name="settings_back">Back</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_phone">Same as phone</string>
     <string name="settings_animation">Animation</string>
     <string name="settings_fps_cap">FPS cap</string>
     <string name="settings_fps_cap_description">The fastest any widget will play. Lower values save battery and keep your home screen smooth. Changing it updates all your widgets right away.</string>
@@ -269,6 +277,13 @@
     <string name="about_updates_button">Get updates</string>
     <string name="about_updates_url" translatable="false">https://github.com/Octoricht/OpenGIFWidget/releases</string>
     <string name="about_donate_url" translatable="false">https://ko-fi.com/octorice</string>
+    <!-- People who helped make the app: a name, then what they did. -->
+    <string name="about_special_thanks">Special thanks</string>
+    <string name="about_credit_zh_cn_name" translatable="false">双极星间</string>
+    <string name="about_credit_zh_cn_github" translatable="false">Bipolar-star-room</string>
+    <string name="about_github_profile_url" translatable="false">https://github.com/%1$s</string>
+    <string name="about_on_github">%1$s on GitHub</string>
+    <string name="about_credit_zh_cn">Translated the app into Simplified Chinese</string>
     <!-- The "..." is part of the joke, keep it as three dots. -->
     <string name="about_thanks" tools:ignore="TypographyEllipsis">Thank you for using my app, What yall snacking on ? UUUMMM...!</string>
 

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Language section: a globe. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.8"
+        android:pathData="M2.5,12a9.5,9.5 0,1 0,19,0a9.5,9.5 0,1 0,-19,0zM7.8,12a4.2,9.5 0,1 0,8.4,0a4.2,9.5 0,1 0,-8.4,0zM3.4,8.6h17.2M3.4,15.4h17.2" />
+</vector>

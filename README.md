@@ -45,6 +45,7 @@ Free, open source, fully offline. No ads, no tracking, no internet permission.
   - An FPS cap (10 / 15 / 24 / 30) that adapts to your device.
   - A header that turns amber or red when your widgets get heavy, with one-tap suggestions to fix it.
   - A safety limit so the home screen never gets overloaded.
+- **Languages:** English and Simplified Chinese (简体中文). Switch in the app's Settings, or in your phone's app language settings on Android 13+.
 - **Private by design:** works completely offline. Your files never leave your phone, and the originals aren't even copied (only small frames are kept).
 
 ## Screenshots

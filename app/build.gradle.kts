@@ -13,8 +13,8 @@ android {
         applicationId = "com.octorice.opengifwidget"
         minSdk = 26
         targetSdk = 37
-        versionCode = 5
-        versionName = "1.1.3"
+        versionCode = 6
+        versionName = "1.1.4"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -32,6 +32,10 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
+    }
+    androidResources {
+        // Lists the app's languages (its values-xx folders) in the phone's own "App languages" page (Android 13+).
+        generateLocaleConfig = true
     }
     buildFeatures {
         compose = true
